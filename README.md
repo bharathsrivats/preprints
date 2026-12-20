@@ -18,7 +18,7 @@ The earlier Zenodo records are no longer available, so their DOIs (10.5281/zenod
 
 Related repositories: [Lean 4 proofs](https://github.com/bharathsrivats/fisher-lorentz-formalization) · [Wright-Fisher code](https://github.com/bharathsrivats/popgen-fisher-code)
 
-`sources/` holds the LaTeX and check scripts for the area-law, Lean and three-laws papers.
+`sources/` holds the LaTeX and check scripts for the area-law, Lean and three-laws papers, and the verification script for the speed-limit paper.
 
 To update a DOI, edit `papers.csv` and run `python3 make_readme.py`.
 

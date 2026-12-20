@@ -12,7 +12,7 @@ for r in rows:
     out.append(f"| [{r['title']}](pdf/{r['file']}) | {d} | {r['status']} | {r['old_zenodo_doi']} |")
 out += ["", "Related repositories: [Lean 4 proofs](https://github.com/bharathsrivats/fisher-lorentz-formalization) · "
         "[Wright-Fisher code](https://github.com/bharathsrivats/popgen-fisher-code)", "",
-        "`sources/` holds the LaTeX and check scripts for the area-law, Lean and three-laws papers.", "",
+        "`sources/` holds the LaTeX and check scripts for the area-law, Lean and three-laws papers, and the verification script for the speed-limit paper.", "",
         "To update a DOI, edit `papers.csv` and run `python3 make_readme.py`.", "",
         "## Licence", "", "Papers and their sources: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).", ""]
 open("README.md", "w", encoding="utf-8").write("\n".join(out))
