@@ -1,0 +1,26 @@
+PASS (control stays green) [control]: no-op: a comment added  
+PASS (build failed as it must) [must-fail]: Qv: top link at the wrong time  error: Confinement/GaugeInvariance.lean:26:78: unsolved goals
+PASS (build failed as it must) [must-fail]: Qh: third link at the wrong site, loop does not close  error: Confinement/GaugeInvariance.lean:20:84: unsolved goals
+PASS (build failed as it must) [must-fail]: rectangle: top at the wrong time  error: Confinement/GaugeInvariance.lean:63:96: unsolved goals
+PASS (build failed as it must) [must-fail]: weight: actionV dropped  error: Confinement/AreaLaw.lean:311:74: unsolved goals
+PASS (build failed as it must) [must-fail]: weight: coupling doubled  error: Confinement/AreaLaw.lean:311:74: unsolved goals
+PASS (build failed as it must) [must-fail]: gibbs: no division by the partition function  error: Confinement/AreaLaw.lean:340:12: Tactic `rewrite` failed: Did not find an occurrence of the pattern
+PASS (build failed as it must) [must-fail]: links: a plaquette missing a link  error: Confinement/Clustering.lean:55:41: unsolved goals
+PASS (build failed as it must) [must-fail]: area law: pointwise bound with p halved  error: Confinement/AreaLaw.lean:67:2: linarith failed to find a contradiction
+PASS (build failed as it must) [must-fail]: clustering: pointwise bound with p halved  error: Confinement/Clustering.lean:490:2: linarith failed to find a contradiction
+PASS (build failed as it must) [must-fail]: SU(N) window weakened to 4n|J| < 2  error: Confinement/SpecialUnitary.lean:172:57: Application type mismatch: The argument
+PASS (build failed as it must) [must-fail]: twist argument: hypothesis ζ ≠ 1 not used  error: Confinement/AreaLaw.lean:198:45: `simp` made no progress
+PASS (build failed as it must) [must-fail]: degree bound 3(2n-1)  error: Confinement/Clustering.lean:322:28: Application type mismatch: The argument
+PASS (build failed as it must) [must-fail]: incidence bound n  error: Confinement/Clustering.lean:282:4: omega could not prove the goal:
+PASS (build failed as it must) [must-fail]: end correction in length_ge_time +2 to +1  error: Confinement/Clustering.lean:192:2: omega could not prove the goal:
+PASS (build failed as it must) [must-fail]: clustering: time separation removed  error: Confinement/Clustering.lean:775:18: Unknown identifier `hD`
+PASS (build failed as it must) [must-fail]: exchange: Y allowed to meet the cluster  error: Confinement/Clustering.lean:597:51: Unknown identifier `hY`
+PASS (build failed as it must) [must-fail]: gate: whole proof of area_law_SU_exp replaced by sorry  error: Confinement/Audit.lean:34:0: axiom gate FAILED for 1 theorem(s):
+PASS (build failed as it must) [must-fail]: gate: a theorem using a declared axiom  error: Confinement/Audit.lean:34:0: axiom gate FAILED for 1 theorem(s):
+PASS (build failed as it must) [must-fail]: gate: a theorem proved by native_decide  error: Confinement/Audit.lean:34:0: axiom gate FAILED for 1 theorem(s):
+DETECTED (build failed) [open]: actionH: filter μ < ν removed, plaquettes counted twice  error: Confinement/AreaLaw.lean:247:6: Type mismatch: After simplification, term
+DETECTED (build failed) [open]: Qv: orientation reversed  error: Confinement/Twist.lean:84:11: invalid 'calc' step, left-hand side is
+DETECTED (build failed) [open]: actionV: real part replaced by imaginary part  error: Confinement/AreaLaw.lean:124:43: Type mismatch
+after restore: ['info: Confinement/Audit.lean:34:0: axiom gate passed: 291 theorems under Confinement use only propex', 'Build completed successfully (2629 jobs).'] exit 0
+survivors: []
+OVERALL: ALL PASS

@@ -1,0 +1,335 @@
+\sloppy
+\begin{abstract}
+Wilson's area law is the standard lattice criterion for quark confinement. Eriksson proved it in Lean 4 in 2026 for $\mathrm{SU}(N)$ and all closed loops, by formalising a Koteck\'y-Preiss cluster expansion. We give a different Lean 4 proof with no cluster expansion. It holds for any gauge group whose character detects a central element, including $\mathrm{SU}(N)$ for $N\ge2$, $\mathrm{U}(1)$ and $\mathbb Z_2$, in every spacetime dimension $d\ge2$, at strong coupling on finite tori, for rectangular loops, with an explicit string tension. At $d=4$ it reaches $|\beta_W|<1/12$, about \erikRatio{} times beyond the largest coupling that the hypotheses of the earlier volume-uniform theorem allow, with an import closure of \locAreaCone{} lines against \erikLines{}, a crude measure. The same lemma gives decay of Polyakov loop correlators at every temporal extent, and exponential clustering in Euclidean time for all bounded local observables and every gauge group, uniformly in the volume. The proofs take a positive expansion of the plaquette weights, one measure-preserving symmetry per theorem, and a count of paths. The library depends only on \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}; the build fails otherwise. The same repository holds a second library on the geometry of a binary measurement, the Fisher information $\gamma^2(V)$, the Bures and Beltrami-Klein metrics and an exact thermodynamic step formula, and a prototype statement of the Yang-Mills problem. We report the design that kept lattice combinatorics small and a deliberate-break protocol for checking that definitions mean what they say. All results hold at fixed lattice spacing. No theorem here concerns the continuum limit or the Clay Millennium problem.
+\end{abstract}
+
+\section{Introduction}\label{sec:intro}
+
+In 1974 Wilson proposed lattice gauge theory and showed, at strong coupling, that the expectation of a large loop decays exponentially in the area it encloses \cite{Wilson74}. This \emph{area law} means a linearly rising potential between static quarks, and it has been the lattice definition of confinement ever since. Osterwalder and Seiler gave the first rigorous proof at sufficiently strong coupling, that is small $\beta$, with a mass gap, by a convergent expansion \cite{OS78}.
+
+The area law has been machine-checked. Eriksson \cite{Eriksson} proved in Lean 4 a volume-uniform area law for $\mathrm{SU}(N)$ and every closed loop, with an intrinsic filling area, by formalising a Koteck\'y-Preiss cluster expansion. This paper gives a different proof, which trades the generality of his loops for a far simpler argument, a far larger range of couplings, and generality in the gauge group.
+
+We prove in Lean 4 \cite{Lean4}, over Mathlib \cite{Mathlib}:
+
+\begin{itemize}
+\item \textbf{Confinement.} Theorem~\ref{thm:area}: Wilson's area law for rectangles, for every gauge group whose character detects a central element, in particular $\mathrm{SU}(N)$ for all $N\ge2$, $\mathrm{U}(1)$ and $\mathbb Z_2$, in every dimension, with string tension at least $-\log(2(d-1)p)$, $p=1-e^{-2|J|}$.
+\item \textbf{Polyakov correlators.} Theorem~\ref{thm:polyakov}: Polyakov loop correlators decay exponentially in the spatial distance at every temporal extent.
+\item \textbf{Exponential clustering.} Theorem~\ref{thm:gap}: connected correlations of all bounded local observables decay exponentially in Euclidean time, for an arbitrary gauge group, with no centre needed, uniformly in the volume.
+\end{itemize}
+
+Theorems~\ref{thm:area} and \ref{thm:gap} follow from a single file of \locExpansion{} lines that mentions no lattice (Section~\ref{sec:lemma}). The argument was chosen for formalisation: there is no cluster expansion, no conditional measure, no Markov semigroup and no limit. Each proof fixes a set of plaquettes, applies one measure-preserving symmetry to kill the term, and counts what survives.
+
+\begin{table}[t]
+\centering\small
+\input{table_windows.tex}
+\caption{Upper ends of the ranges of $|\beta_W|$. ``Closed'' is the window of the stated corollaries, ``exact'' the condition $2np<1$ or $\Delta p<1$ of the general theorems. Values are computed by a script in the artifact. The \texttt{lgt} gap covers $\mathrm{U}(n)$ and plaquette observables; the last column is an area law, not formalised. At $d=2$ the infinite-plane theory is exactly solvable at every coupling, so that row tests only the method.}
+\label{tab:windows}
+\end{table}
+
+The mathematics is not new in kind, and the windows of Table~\ref{tab:windows} are far from the best known by hand. For $\mathrm{SU}(2)$ a hand proof reaches $\beta_W<2/(d-1)$ \cite{note}, and Cao, Nissim and Sheffield reach $\beta<1/(8(d-1))$ in the normalisation $\beta_W=N^2\beta$ \cite{CNS}. Our contribution is a formal proof short enough to read in the source, for the area law a range far larger than the earlier formal proof (Table~\ref{tab:formal}), generality in the gauge group, and a protocol for trusting the statement. The hypotheses match the physics: groups with trivial centre, such as $\mathrm{SO}(3)$ and $G_2$, are covered by Theorem~\ref{thm:gap} and excluded from Theorem~\ref{thm:area}, as they must be, since a fundamental charge in such a theory can be screened at large distances.
+
+\ifanon
+The artifact is the anonymised supplementary material of this submission.
+\else
+The library is public under Apache-2.0, for Lean 4.33.0 and Mathlib v4.33.0, at tag \texttt{v2.1.0} of \url{https://github.com/bharathsrivats/fisher-lorentz-formalization}.
+\fi
+
+\section{Lattice gauge theory in Lean}\label{sec:defs}
+
+We write spacetime as a spatial torus times a time circle, $(\mathbb Z/L)^n\times\mathbb Z/L_t$, so $d=n+1$. Time is singled out in the types because the area law uses slabs in time and the clustering theorem measures distance in time. A link is horizontal or vertical.
+
+\begin{verbatim}
+abbrev Space (n L : ℕ) := Fin n → ZMod L
+abbrev Link (n L Lt : ℕ) :=
+  (Space n L × ZMod Lt × Fin n) ⊕ (Space n L × ZMod Lt)
+def e (μ : Fin n) : Space n L := Pi.single μ 1
+\end{verbatim}
+
+A configuration is a function \texttt{U : Link n L Lt → G}, with accessors \texttt{hor} and \texttt{ver}. The holonomies are ordinary group products. The vertical plaquette runs $(x,t)\to(x,t{+}1)\to(x{+}\mu,t{+}1)\to(x{+}\mu,t)\to(x,t)$:
+
+\begin{verbatim}
+def Qv (U : Link n L Lt → G) (p : VP n L Lt) : G :=
+  let (x, t, μ) := p
+  ver U x t * hor U x (t + 1) μ * (ver U (x + e μ) t)⁻¹ * (hor U x t μ)⁻¹
+
+def rectangle (U) (x) (t₀) (μ) (R T : ℕ) : G :=
+  vline U x t₀ T * hline U x (t₀ + (T : ZMod Lt)) μ R *
+    (vline U (x + (R : ZMod L) • e μ) t₀ T)⁻¹ * (hline U x t₀ μ R)⁻¹
+\end{verbatim}
+
+\noindent where \texttt{vline} and \texttt{hline} are ordered list products. The weight and expectation are
+
+\begin{verbatim}
+def wilsonWeight (χ : G → ℂ) (J : ℝ) (U) : ℝ :=
+  Real.exp (J * (actionH χ U + actionV χ U))
+def gibbs (μ₀ : Measure G) (χ) (J) (f : (Link n L Lt → G) → ℂ) : ℂ :=
+  (∫ U, f U * (wilsonWeight χ J U : ℂ) ∂(linkMeasure μ₀)) /
+    ((∫ U, wilsonWeight χ J U ∂(linkMeasure μ₀) : ℝ) : ℂ)
+\end{verbatim}
+
+\noindent with \texttt{linkMeasure μ₀ = Measure.pi fun \_ => μ₀}, and \texttt{actionH}, \texttt{actionV} the sums of $\mathrm{Re}\,\chi(Q_p)$ over each plaquette once. For $\mathrm{SU}(N)$, $\chi=\mathrm{Tr}/N$ and $J=\beta_W=2N/g^2$, this is the Wilson measure in its conventional normalisation, up to a constant in the exponent. The definitions take \locLattice{} lines (\texttt{Lattice.lean}), small enough to be audited by a reader, which matters more than anything else in the file: a proof about the wrong object is worthless.
+
+\section{Results}\label{sec:results}
+
+\begin{theorem}[\texttt{area\_law\_general}, \texttt{area\_law\_SU}, \texttt{area\_law\_SU\_exp}, \texttt{area\_law\_compact}, \texttt{area\_law\_U1}, \texttt{area\_law\_Z2}]\label{thm:area}
+Let $G$ be a group with measurable multiplication and inversion, $\mu_0$ a left-invariant probability measure on $G$, $z\in G$ central, and $\chi:G\to\mathbb C$ measurable with $\|\chi\|\le1$ and $\chi(zg)=\zeta\chi(g)$, $\zeta\ne1$. Let $L\ge3$, $R\le L/2$, $T\le L_t$, and $p=1-e^{-2|J|}$ with $2np<1$. Then
+\[
+\bigl\|\langle\chi(Q_{R,T})\rangle\bigr\|\le\Bigl(\frac{(2np)^R}{1-2np}\Bigr)^{T}.
+\]
+In particular, for $\mathrm{SU}(N)$, $N\ge2$, with Haar measure and $0<4n|\beta_W|<1$,
+\[
+\bigl\|\langle \mathrm{Tr}\,Q_{R,T}/N\rangle\bigr\|\le\exp\bigl(-\sigma RT+\kappa T\bigr),\qquad \sigma=-\log(4n|\beta_W|)>0,\quad \kappa=-\log(1-4n|\beta_W|).
+\]
+\end{theorem}
+
+\begin{theorem}[\texttt{polyakov\_general}, \texttt{polyakov\_SU}]\label{thm:polyakov}
+Under the same hypotheses, for the Polyakov line $P_x$ around the time circle, $\|\langle\chi(P_x)\overline{\chi(P_{x+Re_\mu})}\rangle\|\le((2np)^R/(1-2np))^{L_t}$, for every $L_t\ge1$.
+\end{theorem}
+
+\begin{theorem}[\texttt{clustering\_general}, \texttt{clustering\_SU}, \texttt{mass\_gap\_plaquette\_SU}]\label{thm:gap}
+Let $G$ be a group with measurable multiplication and inversion, $\mu_0$ any probability measure on $G$, and $\chi$ measurable with $\|\chi\|\le1$. Let $f,g$ be measurable, bounded by one, depending on the links in finite sets $X,Y$, whose links are at time distance at least $D\ge1$. With $p=1-e^{-4|J|}$ and $\Delta=4(2n-1)$, if $\Delta p<1$ then
+\[
+\bigl\|\langle fg\rangle-\langle f\rangle\langle g\rangle\bigr\|\le 2\,(2n|X|)(2n|Y|)\;p\;\frac{(\Delta p)^{D-2}}{1-\Delta p}.
+\]
+Here $D-2$ is truncated at $0$. The right side does not depend on $L$, $L_t$ or the group. For $\mathrm{SU}(N)$ and $0<q:=16(2n-1)|\beta_W|<1$, the connected correlation of two plaquette traces at time distance at least $D$ is at most $C\exp(-m(D-2))$, with $m=-\log q$ and $C=2(8n)^2/(1-q)$.
+\end{theorem}
+
+In Lean the headline statements read as follows, with implicit arguments and instances as in the source; \texttt{normTr} is $\mathrm{Tr}/N$, \texttt{haarSU N} the Haar probability measure, \texttt{hol U p} the holonomy of a plaquette.
+
+\begin{verbatim}
+theorem area_law_SU_exp (hN : 2 ≤ N) (hL : 3 ≤ L) (hR : R ≤ L / 2) (hT : T ≤ Lt)
+    (x : Space n L) (t₀ : ZMod Lt) (μ : Fin n) (βW : ℝ)
+    (h0 : 0 < 4 * (n : ℝ) * |βW|) (hq : 4 * (n : ℝ) * |βW| < 1) :
+    ‖gibbs (haarSU N) normTr βW (fun U => normTr (rectangle U x t₀ μ R T))‖
+      ≤ Real.exp (Real.log (4 * n * |βW|) * (R * T)
+          - Real.log (1 - 4 * n * |βW|) * T)
+
+theorem mass_gap_plaquette_SU (hN : 0 < N) (a b : Plaq n L Lt)
+    {D : ℕ} (hD1 : 1 ≤ D)
+    (hD : ∀ x ∈ links a, ∀ y ∈ links b,
+      D ≤ (linkTime y - linkTime x).valMinAbs.natAbs)
+    (βW : ℝ) (h0 : 0 < q) (hq : q < 1) :   -- q := ↑(4 * (2 * n - 1)) * (4 * |βW|)
+    ‖gibbs (haarSU N) normTr βW (fun U => normTr (hol U a) * normTr (hol U b))
+      - gibbs (haarSU N) normTr βW (fun U => normTr (hol U a))
+        * gibbs (haarSU N) normTr βW (fun U => normTr (hol U b))‖
+      ≤ (2 * (↑(4 * (2 * n)) * ↑(4 * (2 * n))) / (1 - q))
+        * Real.exp (↑(D - 2) * Real.log q)
+\end{verbatim}
+
+\noindent The time distance is measured on the circle by \texttt{ZMod.valMinAbs}, so hypotheses with $D>L_t/2$ are unsatisfiable, as they should be. A vertical link is assigned the time of its lower end. The right sides do not mention $L$ or $L_t$, which is what uniformity in the volume means here, and they do not mention $N$.
+
+Theorem~\ref{thm:gap} is a statement about correlations. Exponential decay of correlations is the usual lattice signature of a mass gap, and probabilists often take it as the definition \cite{Chatterjee}. Its passage to a spectral gap of the transfer matrix needs reflection positivity, which we have not formalised. Our decay is in Euclidean time only, for separated observables; \texttt{lgt} \cite{lgt} proves plaquette decay in the $L^1$ distance in all directions.
+
+\section{One lemma}\label{sec:lemma}
+
+Let $h_i\ge0$ satisfy $h_i\le p(1+h_i)$ pointwise. Then $\prod_{i\in P}(1+h_i)=\sum_{A\subseteq P}\prod_{i\in A}h_i$ has nonnegative terms, and the sum over supersets of a fixed $S\subseteq P$ is at most $p^{|S|}\prod_{i\in P}(1+h_i)$. The proof of this last fact is one substitution: expand $\prod_{i\in P}(h_i+g_i)$ with $g_i=0$ on $S$ and $g_i=1$ off it, and compare factor by factor. That gives the following, which is all the probability we use.
+
+\begin{verbatim}
+theorem expansion_bound (P : Finset ι) (S : κ → Finset ι) (hSP : ∀ k, S k ⊆ P)
+    (h : ι → Ω → ℝ) (H : Ω → ℝ) (W : Ω → ℂ) {p M C : ℝ}
+    ... -- measurability; 0 ≤ h i ≤ M; h i ≤ p * (1 + h i); 0 ≤ H ≤ C; ‖W‖ ≤ 1
+    (hvanish : ∀ A ∈ P.powerset, (∃ k, S k ⊆ A) ∨
+      ∫ ω, W ω * ((H ω * ∏ i ∈ A, h i ω : ℝ) : ℂ) ∂ν = 0) :
+    ‖∫ ω, W ω * ((H ω * ∏ i ∈ P, (1 + h i ω) : ℝ) : ℂ) ∂ν‖
+      ≤ (∑ k, p ^ (S k).card) * ∫ ω, H ω * ∏ i ∈ P, (1 + h i ω) ∂ν
+\end{verbatim}
+
+In words: if every term either vanishes or contains one of a family of sets, the observable is bounded by the family's weight, relative to the partition function. Positivity does the work that a convergent cluster expansion does in the classical proofs. There is no denominator to control, because the bound is cross-multiplied and the same integral appears on the right.
+
+To use it, write the weight of a plaquette as a constant times $1+h$, with $h=e^{J\,\mathrm{Re}\chi(Q)+|J|}-1$. Since $\mathrm{Re}\chi\in[-1,1]$ the exponent $s$ lies in $[0,2|J|]$, and $h/(1+h)=1-e^{-s}\le1-e^{-2|J|}$. In Lean this pointwise inequality is the whole of the analysis:
+
+\begin{verbatim}
+lemma hP_le_mul (p : VP n L Lt) (U : Link n L Lt → G) :
+    hP χ J p U ≤ (1 - Real.exp (-(2 * |J|))) * (1 + hP χ J p U)
+\end{verbatim}
+
+The classical strong-coupling proofs expand the logarithm of the partition function and must control a sum over connected clusters. Here no logarithm is taken. The price is a smaller range than the best hand proofs: against \cite{CNS} the factor in $\beta_W$ is $N^2/2$, and our window does not grow with $N$. The gain is that the argument is a page of finite sums and one integral inequality, in a form Lean checks directly.
+
+\section{The area law}\label{sec:area}
+
+Expand only the vertical plaquettes, keeping the horizontal ones as the positive factor $H$. Given a set $A$ of vertical plaquettes and a time $t$, let \texttt{bondGraph A t} be the graph on spatial sites joining the two legs of each plaquette of $A$ in slab $t$.
+
+\textbf{The centre twist.} Suppose $A$ does not join the two sides $x$ and $y=x+Re_\mu$ of the loop in a slab $t$ that the loop crosses. Let $C$ be the cluster of $x$, and multiply the vertical links of slab $t$ over $C$ by $z$. This map preserves the product measure, since it acts coordinatewise. It preserves $H$, since a horizontal plaquette contains no vertical link. It preserves $h_b$ for $b\in A$: a vertical plaquette contains two vertical links, in the same slab, and if $b\in A$ its legs lie both in $C$ or both outside, and $z$ is central. It multiplies $\chi(Q_{R,T})$ by $\zeta$, because the loop crosses slab $t$ once over $x$ and once over $y\notin C$. So the term $I$ of $A$ satisfies $I=\zeta I$, hence $I=0$. The Lean statement is abstract in the observable, so the same lemma serves the Polyakov correlator:
+
+\begin{verbatim}
+theorem term_vanish_general (hL : 3 ≤ L) (x y : Space n L) (t : ZMod Lt)
+    (W) (hWm : Measurable W)
+    (hWtw : ∀ C U, x ∈ C → y ∉ C → W (twist z C t U) = ζ * W U)
+    (J : ℝ) (A) (hnr : ¬ (bondGraph A t).Reachable x y) :
+    ∫ U, W U * ((Hwt χ J U * ∏ p ∈ A, hP χ J p U : ℝ) : ℂ) ∂(linkMeasure μ₀) = 0
+\end{verbatim}
+
+\textbf{Counting.} A surviving $A$ contains, in each of the $T$ slabs, the plaquettes above a path from $x$ to $y$ in the torus graph. Mathlib's \texttt{SimpleGraph.Path} gives distinct edges, so a path of length $k$ lifts to at least $k$ plaquettes, and different slabs give disjoint sets. Lemma \texttt{expansion\_bound} with $\kappa$ the type of functions from slabs to paths gives $\sum_{(\gamma_t)}p^{\sum_t|\gamma_t|}=(\sum_\gamma p^{|\gamma|})^T$, by \texttt{Fintype.sum\_pow}. Walks of length $k$ between two sites number at most $(2n)^k$, through the adjacency matrix, and a path from $x$ to $x+Re_\mu$ has length at least $R$ when $R\le L/2$, by a displacement bound with \texttt{ZMod.valMinAbs}. A geometric sum finishes the proof.
+
+\section{Exponential clustering}\label{sec:gap}
+
+Theorem~\ref{thm:gap} uses two independent copies. With $U,U'$ independent, $\langle fg\rangle-\langle f\rangle\langle g\rangle=\tfrac12\langle(f(U)-f(U'))(g(U)-g(U'))\rangle$. In Lean a pair is stored link by link, \texttt{Dup := Link n L Lt → G × G}, so that exchanging the copies on a set of links is a coordinatewise map with an evident proof of measure preservation, and Mathlib's \texttt{measurePreserving\_arrowProdEquivProdArrow} converts back to a product of two integrals when needed.
+
+Expand over sets $A$ of \emph{all} plaquettes, with $1+g_p=(1+h_p(U))(1+h_p(U'))$, so $g_p\le p(1+g_p)$ with $p=1-e^{-4|J|}$. Let $C$ be the cluster of $X$: the links of $X$, with the links of every plaquette of $A$ reachable from $X$ through plaquettes of $A$ that share links.
+
+\begin{verbatim}
+theorem term_vanish_swap (μ₀) {χ} (hχm) (J : ℝ) (f g) (hfm) (hgm)
+    (X Y : Finset (Link n L Lt))
+    (hfX : ∀ U V, (∀ l ∈ X, U l = V l) → f U = f V)
+    (hgY : ∀ U V, (∀ l ∈ Y, U l = V l) → g U = g V)
+    (A : Finset (Plaq n L Lt)) (hY : ∀ y ∈ Y, y ∉ cluster A X) :
+    ∫ ω, covW f g ω * ((1 * ∏ p ∈ A, gP χ J p ω : ℝ) : ℂ) ∂(dupMeasure μ₀) = 0
+\end{verbatim}
+
+\textbf{The exchange.} A plaquette of $A$ lies entirely inside $C$ or entirely outside it (\texttt{plaq\_in\_or\_out}). Suppose $Y$ misses $C$, and exchange the two copies on $C$. Then $g_p$ is unchanged for $p\in A$, because $g_p$ is symmetric in the copies and depends only on the links of $p$. The factor $g(U)-g(U')$ is unchanged. The factor $f(U)-f(U')$ changes sign. So the term satisfies $I=-I$, and vanishes. No central element is involved, and no invariance of $\mu_0$ beyond the product structure.
+
+\textbf{Counting.} A surviving $A$ contains a chain of plaquettes from one touching $X$ to one touching $Y$. Using a path in the plaquette graph, whose vertices are distinct, a chain of length $k$ contributes $p^{k+1}$. Each link lies in at most $2n$ plaquettes, proved by listing them; each plaquette has at most $4$ links; so the plaquette graph has degree at most $\Delta=4(2n-1)$. Time moves by at most one along an edge and between a plaquette and its links, so a chain joining links at time distance $D$ has length at least $D-2$ (\texttt{length\_ge\_time}). The number of possible end plaquettes contributes the prefactor $(2n|X|)(2n|Y|)$. The final algebra converts the cross-multiplied bound into a covariance, using $\int\!\!\int F(U)G(U')=\int F\int G$ and positivity of the partition function (\texttt{partition\_pos\_general}).
+
+\section{\texorpdfstring{$\mathrm{SU}(N)$}{SU(N)} as an instance}\label{sec:su}
+
+The general theorems ask only for a measure and a bounded function, so the instance is short. Mathlib has \texttt{Matrix.specialUnitaryGroup} as a group but, in the version we use, no compactness instance. We prove it closed and entrywise bounded, by \texttt{isClosed\_unitary} and \texttt{entry\_norm\_bound\_of\_unitary}; give it the Borel $\sigma$-algebra, with second countability inherited from matrices; and take \texttt{Measure.haarMeasure} on the whole group as a positive compact set, which is a probability measure by \texttt{haarMeasure\_self}. The central element is $\omega\mathbf 1$, $\omega=e^{2\pi i/N}$, with $\chi(\omega g)=\omega\chi(g)$, and $\omega\ne1$ for $N\ge2$ by \texttt{Complex.isPrimitiveRoot\_exp}.
+
+The same template gives \texttt{area\_law\_compact}, for any compact group with a continuous bounded character that detects a central element. We instantiate it for $\mathrm{U}(1)$ on Mathlib's \texttt{Circle}, with $z=-1$, and we instantiate the general theorem directly for $\mathbb Z_2=\mathbb Z^\times$ with the uniform measure and the sign character. Groups with trivial centre, such as $\mathrm{SO}(3)$ and $G_2$, have no such $z$, and only Theorem~\ref{thm:gap} applies to them.
+
+\section{Why believe the statement}\label{sec:trust}
+
+Lean guarantees the proof. It does not guarantee that the statement says what the title says. We apply three controls.
+
+\textbf{Fidelity theorems.} Plaquette and rectangle holonomies conjugate under gauge transformations at their base point (\texttt{Qh\_gauge}, \texttt{Qv\_gauge}, \texttt{rectangle\_gauge}). A loop that failed to close would break these. The partition function is positive (\texttt{partition\_pos}), so the expectation is not a division by zero that Lean would quietly evaluate to $0$. The bound of Theorem~\ref{thm:area} was also compared numerically, on \numCells{} cells of $(\beta_W,R,T)$, with the exact value $(I_2(\beta_W)/I_1(\beta_W))^{RT}$ of the $\mathrm{SU}(2)$ loop on the infinite plane in $d=2$, with no violation.
+
+\textbf{An axiom gate in the build.} A file can compile with \texttt{sorry}. So the build runs a command, \texttt{\#assert\_standard\_axioms\_in}, that walks every theorem under a namespace, including auxiliary lemmas, and fails if any depends on anything beyond \texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}. It passes on \gateConfinement{} theorems in this library\ifanon\else{} and on \gateTotal{} across the four libraries of the repository\fi; the count exceeds the \declConfinement{} \texttt{theorem} and \texttt{lemma} declarations of the source because it includes auxiliary declarations generated by the compiler. Continuous integration checks that every gate reported success.
+
+\textbf{Deliberate breaks.} A test that cannot fail tells nothing. We mutated the library one change at a time, on the final tree, and rebuilt, as listed in Table~\ref{tab:mutations}. A no-op control stays green, so the harness can report success. \mutationProse
+
+\input{table_mutations.tex}
+
+The proofs are short enough that a physicist can read Sections~\ref{sec:area} and~\ref{sec:gap} and check them by hand, and we invite that check.
+
+\section{Engineering notes}\label{sec:eng}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrl}
+\toprule
+File & Lines & Content\\
+\midrule
+\texttt{Expansion} & \locExpansion & \texttt{expansion\_bound}; no lattice\\
+\texttt{Lattice} & \locLattice & Definitions\\
+\texttt{GaugeInvariance} & \locGaugeInvariance & Fidelity theorems\\
+\texttt{Bonds} & \locBonds & Torus graph, lifted paths, walk count, displacement\\
+\texttt{Twist} & \locTwist & Centre twist and its invariance\\
+\texttt{AreaLaw} & \locAreaLaw & \texttt{slab\_law}, area law, Polyakov\\
+\texttt{Clustering} & \locClustering & Plaquette graph, two copies, exchange, clustering\\
+\texttt{SpecialUnitary} & \locSpecialUnitary & Haar on $\mathrm{SU}(N)$, centre, instances\\
+\texttt{Instances} & \locInstances & Compact groups, $\mathrm{U}(1)$, $\mathbb Z_2$\\
+\texttt{Audit} & \locAudit & \texttt{\#print axioms}; gate\\
+\midrule
+Total & \locConfinement & \declConfinement{} \texttt{theorem}/\texttt{lemma} declarations; \gateConfinement{} gated\\
+\bottomrule
+\end{tabular}
+\caption{The library. Counts are measured by a script.}
+\label{tab:loc}
+\end{table}
+
+Four choices kept the development small; Table~\ref{tab:loc} gives its size.
+
+\emph{Cross-multiplied statement.} \texttt{expansion\_bound} never divides. Everything is an inequality between integrals, and positivity of the partition function enters once, at the end.
+
+\emph{Observables as hypotheses.} \texttt{slab\_law} takes any observable that picks up $\zeta$ under the twist. Adding the Polyakov correlator took a few dozen lines once the theorem was stated this way.
+
+\emph{Pairs link by link.} Storing two copies as \texttt{Link → G × G} instead of \texttt{(Link → G) × (Link → G)} makes the exchange a coordinatewise map, so \texttt{measurePreserving\_pi} applies at once.
+
+\emph{Narrow imports.} Replacing \texttt{import Mathlib} with the needed modules cut most per-file rebuilds from minutes to under a minute on our machine, which matters in an interactive loop.
+
+Four traps cost time and may help others. In \texttt{(List.range T).map fun i => f (t + (i : ZMod Lt))} Lean elaborated \texttt{i} at type \texttt{ZMod Lt} and inserted a monadic coercion of the list; annotating \texttt{fun i : ℕ} fixes it. A \texttt{(γ : Walk).length} inside a \texttt{filter} forces the wrong binder type; use \texttt{γ.1.length}. Section variables pull in instance arguments in surprising ways, so \texttt{omit} lines must be checked against what later lemmas actually use. Passing \texttt{continuous\_subtype\_val} inline for a function on \texttt{Circle} made Lean adopt the subtype topology and then fail to find \texttt{IsTopologicalGroup Circle}; stating the continuity in a separate \texttt{have} fixes it.
+
+The gate paid for itself in an unexpected way. Our first continuous-integration run failed although the Lean build and gates passed: an older text scan for \texttt{sorry} matched the gate's own documentation. A check that had never been run on the service had been described as running. We now run both, and the README says what each does.
+
+\section{\ifanon Qubit information geometry\else Qubit information geometry and the same discipline\fi}\label{sec:companion}
+
+The same repository holds \modFisher{} modules (\locFisher{} lines, \gateFisher{} gated) for the geometry of a binary measurement. A two-outcome measurement with visibility $V\in(-1,1)$ has probabilities $(1\pm V)/2$, and its Fisher information in $V$ is $I(V)=1/(1-V^2)=\gamma^2(V)$, the squared Lorentz factor at ``velocity'' $V$. The identity is elementary. What the modules check is the family of short calculations around it, where factors of two, side conditions and domains hide: the Bures and Beltrami-Klein metrics on the qubit Bloch ball satisfy $ds^2_{\mathrm{BK}}=4\gamma^2(r)\,ds^2_{\mathrm{Bures}}$ as a statement over all tangent vectors at all interior points \selfcite{QR}, with a rederivation from the hemisphere model recording that the factor is classical \cite{Uhlmann,Hubner,Cannon}; the Gudermannian bridge $\arcsin V=\mathrm{gd}(\operatorname{artanh}V)$ between the two radial distances; the modular operator of a faithful qubit state on $M_2(\mathbb C)$, with spectrum $\{1,1,e^{2\eta},e^{-2\eta}\}$ for rapidity $\eta=\operatorname{artanh}V$; Einstein addition, $I(V\oplus\xi)=\gamma^2(\xi)(1+V\xi)^2I(V)$; and corollaries in quantum computation and population genetics \selfcite{Next,BioS,EJPAM}.
+
+\textbf{Design.} Three choices keep it checkable. Metrics are explicit quadratic forms in coordinates, not instances of Mathlib's Riemannian infrastructure, which costs generality and buys statements a referee can read in an afternoon. The modular operator is computed on explicit $2\times2$ complex matrices with the inverse constructed, which avoids determinant goals over $\mathbb C$. Every hypothesis is membership in an open interval. The audit gate of Section~\ref{sec:trust} covers this library as well.
+
+\textbf{What the checker forced.} The textbook proof of $2\arctan(\tanh(x/2))=\arcsin(\tanh x)$ takes the sine of both sides and cancels, which is valid only on $[-\pi/2,\pi/2]$; showing that the left side lies there (\texttt{gd\_mem\_Icc}) is the one nontrivial step, and no informal source we consulted states it. Mathlib v4.33.0 has \texttt{Real.artanh} but no derivative lemma for it; we proved \texttt{HasDerivAt Real.artanh (1/(1-r²)) r} on the open interval, a candidate for upstreaming.
+
+\textbf{A qubit reset by gap quenches.} A recent module, \texttt{StepEquilibration}, proves the non-asymptotic statements of a thermodynamic protocol in these coordinates. A two-level system is reset by gap quenches, each followed by full equilibration. The entropy produced in a step between visibilities $V_1$ and $V_2$ is exactly $\ln(\gamma_2/\gamma_1)-V_1(\eta_2-\eta_1)$ (\texttt{relEntropyV\_eq}); a one-step reset from the maximally mixed state produces $\ln\gamma(V)$ (\texttt{relEntropyV\_zero}); a quench acts on $V$ by Einstein addition (\texttt{relEntropyV\_einsteinAdd}); and any increasing schedule of $N$ steps to rapidity $\eta_N$ produces at least $\mathrm{gd}(\eta_N)^2/(2N)$ (\texttt{sum\_stepEntropy\_ge}). The asymptotics, a number of steps $\log^*(1/\varepsilon)$ for a bounded dissipation, are proved by hand elsewhere \selfcite{Three}. This module also records a correction: an earlier entropy-per-Fisher-information floor stated by the author is false, and it is withdrawn in \selfcite{Three}. It is the sort of error that checking elementary material was meant to catch, and it was caught by a referee's counterexample and not by this library, which shows that a gate certifies proofs and not the choice of what to prove.
+
+\textbf{A prototype statement of the Yang-Mills problem.} We also record a Lean statement, \texttt{YangMillsExistenceAndMassGap : Prop}, for compact simple gauge groups: a family of Schwinger functions for $\mathrm{Tr}\,F^2$ that is a continuum limit of renormalised Wilson lattice expectations, satisfies the Osterwalder-Schrader axioms, has the leading-log short-distance profile of asymptotic freedom, finite mass and a Euclidean gap. It takes \locYM{} lines, uses no \texttt{opaque}, \texttt{axiom} or \texttt{sorry} (\gateYM{} theorems gated), and ships anti-toy lemmas excluding the trivial theory, spatially invariant models, abelian groups and free fields by their kernels, with $\mathrm{SO}(3)$ exhibited as a compact simple instance. It is a formulation and not the Clay problem, in either direction: it is weaker in field content and stronger in fixing the Wilson route. An adversarial review of the statement found the instructive defect: after removing the lattice clause, a generalised free field with spectral density $s^2/\log^2 s$ appears to meet every remaining clause, so all gauge-theoretic content comes from the lattice clause alone (\texttt{GFFEscape}, at the level of kernels). We report this because stating such a problem faithfully is itself difficult, and because public attempts should expect the same attack.
+
+\textbf{Scope of the novelty claim.} We make no claim of priority. The ingredients are known, and some are machine-checked elsewhere: the Bernoulli Fisher information in \texttt{fep\_formal} \cite{FEP}, the identity $\mathrm{gd}\,x=\arcsin\tanh x$ in \texttt{lean-DLMF} \cite{DLMF}, and gyrogroups with Einstein and M\"obius addition in the Archive of Formal Proofs \cite{AFPgyro}. Of the assembled statements, we did not find a machine-checked version of the conformal identity $ds^2_{\mathrm{BK}}=4\gamma^2ds^2_{\mathrm{Bures}}$, of the transformation law of $I$ under Einstein addition, or of the step entropy and its bound. Our searches covered public Lean, Coq and Isabelle code on 5 November 2026 by phrase and by result. We grepped every file of Lean-QuantumInfo \cite{LQI}, infotheo \cite{infotheo} and CoqQ \cite{CoqQ}: Lean-QuantumInfo has fidelity and trace distance and a docstring mentioning the Bures metric but no declaration of it, and none of the three has a Fisher metric, a hyperbolic model of the Bloch ball, Einstein addition or a Thomas-Wigner rotation. We found only a stub of a gyrogroup in Lean. We did not query the Lean Reservoir index or search Coq code by phrase, and a negative search is not a proof of absence. The searches missed one earlier proof in the work reported above, which is why we do not use the word first.
+
+\textbf{Not formalised.} The $N\ge3$ obstruction, a Weyl-tensor computation for which Mathlib has no curvature, is not formalised; it can be restated at the maximally mixed state as a rank condition, $K_{\mathrm{Bures}}(X,Y)=1+3N\,K_{\mathrm{SU}(N)}(X,Y)$ with $K_{\mathrm{SU}(N)}=\tfrac14\|[X,Y]\|^2$, constant over $2$-planes exactly when $\mathfrak{su}(N)$ has rank one, that is, when $N=2$. That is Dittmann's result \cite{Dittmann} restated and not a new theorem. Also not formalised: most speed-limit theorems of \selfcite{OSID}, the retention limits and series expansions, and all interpretive material of the source corpus.
+
+\section{Related work}\label{sec:related}
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{p{2.3cm}p{3.9cm}p{1.5cm}p{1.6cm}p{2.0cm}}
+\toprule
+Source & Theorem & Group & Range at $d=4$, in $\beta_W$ & Method\\
+\midrule
+This paper & Area law, rectangles; Polyakov correlators, all $L_t$ & any with detected centre & $<1/12$ & Positive expansion, twist\\
+Eriksson \cite{Eriksson} & Area law, all closed loops, filling area & $\mathrm{SU}(N)$ & $<\erikForced$ (necessary) & Koteck\'y-Preiss\\
+\midrule
+This paper & Time clustering, bounded local observables, all $d$ & any & $<1/80$ & Positive expansion, exchange\\
+\texttt{yang-mills-mass-gap} \cite{CF} & Clustering, bounded local observables, walk distance, $d=4$ only & any & $\le1/40000$ & Polymer expansion\\
+\texttt{lgt} \cite{lgt} & Plaquette decay, $L^1$ distance, all $d$ & $\mathrm{U}(n)$ & $<1/96$ & Dobrushin\\
+Eriksson \cite{Eriksson} & Two-plaquette correlators, touching distance & $\mathrm{SU}(N)$ & $<\erikCluster$ (necessary) & Koteck\'y-Preiss\\
+Novickis \cite{Novickis} & Spectral gap via a transfer operator & $\mathrm{U}(1)$ & not compared & Polymer expansion\\
+\bottomrule
+\end{tabular}
+\caption{Machine-checked strong-coupling results, read in source on 31 October 2026, except Novickis, of which we read the record. Ranges use the weight $\exp(\beta_W\sum_p\mathrm{Re}\,\chi(Q_p))$. ``Necessary'' marks a bound forced by the source's hypotheses.}
+\label{tab:formal}
+\end{table}
+
+\textbf{Machine-checked lattice gauge theory.} Table~\ref{tab:formal} lists what we found. Eriksson's theorem is the earlier machine-checked area law, in a paper dated 2 July 2026, with the standard axioms by his own ledger. It is stronger than ours in two respects: it covers every closed loop, with area an intrinsic filling number, while ours covers rectangles in a plane containing the time direction, and it allows plaquette-dependent complex activities. It is restricted to $\mathrm{SU}(N)$ and it needs \erikLines{} lines of formal development in the import closure of its headline file, which also holds material unrelated to the area law. Line counts are a crude measure and we give them only for orders of magnitude. The same measure for our $\mathrm{SU}(N)$ area law gives \locAreaCone{} lines, of which \locClustering{} are the clustering theorem, which the area law does not use. For the range: with $\rho=e^{|\beta_W|}-1$ his hypotheses include $(16d+1)^2\sigma<1$ and $\rho\,e^{16dK}\le\sigma^2$ with $K\ge0$, which force $\rho<(16d+1)^{-4}$, so $|\beta_W|<\erikForced$ at $d=4$, against $1/12$ here. That is a factor of about \erikRatio{}. His development also has an unnormalised finite-volume bound, \texttt{finite\_volume\_area\_law\_exp}, with no restriction on the coupling and a factor $2^{|P|}$ in the number of plaquettes $|P|$, whose area factor decays for $\beta<\ln2$ by his account; it does not bound a Wilson expectation uniformly in the volume, and our comparison is with the volume-uniform theorem. We did not find a lemma in his development that evaluates the filling area of a rectangle, so his bound is not stated with an explicit string tension for a given rectangle.
+
+For clustering, \texttt{yang-mills-mass-gap} \cite{CF} has the closest statement: bounded local observables, any probability base measure, a bounded measurable $\chi$, at $d=4$ only, with $\beta\le1/40000$ for a weight of the same scale as ours, and with separation in the plaquette graph, which is more general than time. Our window at $d=4$ is \cfRatio{} times larger and our statement holds in every dimension, while our separation is in time only. The margin over \texttt{lgt} is small, a factor $1.2$ at $d=4$ that tends to $1$ as $d$ grows. \texttt{lgt} \cite{lgt} proves a strong-coupling gap for $\mathrm{U}(n)$ by Dobrushin uniqueness, for plaquette correlators, at $\beta'<1/(32n(d-1))$, that is $\beta_W<1/(32(d-1))$ in our normalisation, and it has a substantial Gibbs-specification framework that we do not. Novickis \cite{Novickis} reports a Lean proof for the abelian $\mathrm{U}(1)$ theory, combining a polymer expansion with a Fourier-diagonal transfer operator that has a spectral gap; we read the record and not the Lean source. Bhattacharjee and coauthors \cite{BB26} prove by hand a gap for $\mathrm{SU}(2)$ to $\beta_W<1/3$ at $d=4$, far beyond every formal range here. Their Lean project checks the sharp single-link constant $\tfrac14$ and the threshold arithmetic, along with general lemmas; in what we read, the gap theorem itself is not formalised. We found no Polyakov loop theorem in the first three sources, by searching a full clone of \cite{Eriksson} and by code search in the other two. Searches of this kind have limited recall, and \ifanon an earlier search for this work missed\else our own earlier search missed\fi{} \cite{Eriksson}; we make no claim of priority for anything here.\ifanon\else{} An earlier posting of \cite{note} and an earlier README stated that searches had found no earlier machine-checked area law. That statement was wrong, and is withdrawn here.\fi
+
+\textbf{The mathematics.} Strong-coupling area law and gap are due to Wilson and to Osterwalder and Seiler \cite{Wilson74,OS78}. Slab decompositions go back to Durhuus and Fr\"ohlich \cite{DF80}. The positive expansion is in the spirit of Fortuin-Kasteleyn and Edwards-Sokal representations \cite{EdwardsSokal}; duplicate variables are classical in statistical mechanics, and the exchange argument is a relative of disagreement percolation \cite{vdBM}. Recent hand-proved windows are much larger \cite{CNS,note}.
+
+\textbf{Physics in proof assistants.} A growing body of Lean work formalises the Yang-Mills problem statement, Osterwalder-Schrader reconstruction, and quantum information; we have listed only what bears directly on the results here.
+
+\section{Limits and next steps}\label{sec:limits}
+
+These are theorems at fixed lattice spacing, on finite tori, at strong coupling. The area law covers rectangles in a plane containing the time direction, while \texttt{slab\_law} accepts any observable that picks up $\zeta$ under the twist; a theorem for general loops is not stated. Clustering is measured in time only. Bounds are uniform in the volume, but infinite-volume Gibbs measures are not formalised. The windows are far below the scaling region of the theory, and the bound on $\beta_W$ does not improve with $N$, while hand proofs reach an 't~Hooft scaling. Clustering is not yet a spectral statement. No theorem here bears on the continuum limit, on a mass gap in physical units, or on the Clay problem, whose difficulty lies exactly where these theorems stop.
+
+The natural next steps, in order of value, are: (i) reflection positivity and the transfer matrix, turning Theorem~\ref{thm:gap} into a spectral gap; (ii) the sharp Wasserstein bound on $S^3$ and a slab Dobrushin argument, formalising the range $\beta_W<2/(d-1)$ of \cite{note}, which would need the Steklov argument of that note and could reuse the constant $\tfrac14$ already in Lean in \cite{BB26}; (iii) a general-loop area law from \texttt{slab\_law}, which would remove the main advantage of \cite{Eriksson} over this work; (iv) a self-avoiding walk count, a small improvement of every window; (v) infinite-volume limits by compactness.
+
+\ifanon\else
+\section*{Artifact}
+Tag \texttt{v2.1.0} of \url{https://github.com/bharathsrivats/fisher-lorentz-formalization}. Build with \texttt{lake exe cache get \&\& lake build}. The build log shows \texttt{axiom gate passed} for each library. The mutation script and log, and the scripts producing the windows, the comparison ranges, the library metrics and the numerical comparison of Section~\ref{sec:trust}, are deposited with this preprint.
+\fi
+
+\begin{thebibliography}{99}\small
+\bibitem{Wilson74} K.~G. Wilson. Confinement of quarks. \emph{Phys. Rev. D} 10 (1974) 2445-2459.
+\bibitem{OS78} K.~Osterwalder, E.~Seiler. Gauge field theories on a lattice. \emph{Ann. Phys.} 110 (1978) 440-471.
+\bibitem{Lean4} L.~de Moura, S.~Ullrich. The Lean 4 theorem prover and programming language. CADE-28, LNCS 12699 (2021) 625-635.
+\bibitem{Mathlib} The mathlib Community. The Lean mathematical library. CPP 2020, 367-381.
+\bibitem{note} \ifanon Citation withheld for review.\else B.~G. Srivats. An explicit area law for SU(2) lattice Yang-Mills theory up to $\beta_W=2/(d-1)$, and a machine-checked area law for SU($N$). Preprint, Zenodo, doi:\noteDOI{} (2026).\fi
+\bibitem{CNS} S.~Cao, R.~Nissim, S.~Sheffield. Dynamical approach to area law for lattice Yang-Mills. arXiv:2509.04688.
+\bibitem{lgt} M.~R. Douglas, with F.~Rajasekaran. lgt: Lattice Gauge Theory in Lean 4. github.com/mrdouglasny/lgt. Read 31 October 2026.
+\bibitem{Eriksson} L.~Eriksson. A machine-checked volume-uniform Wilson-loop area law via a formalized cluster expansion. Paper dated 2 July 2026, \texttt{paper/area-law} in github.com/lluiseriksson/THE-ERIKSSON-PROGRAMME, read at commit \texttt{ab5919a}; theorem \texttt{normalized\_exp\_wilson\_loop\_area\_law}.
+\bibitem{BB26} D.~Bhattacharjee, U.~Bhattacharya. Mass gap of lattice Yang-Mills theory up to the Dobrushin ceiling, and with J.~M. Lockwood, T.~Romanov, Mass gap of four-dimensional lattice Yang-Mills theory for every compact simple group. Public record, github.com/creelie/4Y-M, Zenodo concept doi:10.5281/zenodo.23444338, first version 18 October 2026.
+\bibitem{CF} consensusframework. yang-mills-mass-gap. github.com/consensusframework/yang-mills-mass-gap; theorem \texttt{abs\_gibbsCovariance\_le\_local\_exp\_decay}, first committed 28 August 2026. Read 31 October 2026.
+\bibitem{Chatterjee} S.~Chatterjee. A probabilistic mechanism for quark confinement. \emph{Comm. Math. Phys.} 385 (2021) 1007-1039.
+\bibitem{Novickis} A.~Novickis. A machine-checked proof of the strong-coupling mass gap in U(1) lattice gauge theory. Zenodo record 20547676 (2026).
+\bibitem{DF80} B.~Durhuus, J.~Fr\"ohlich. A connection between $\nu$-dimensional Yang-Mills theory and $(\nu-1)$-dimensional, non-linear $\sigma$-models. \emph{Comm. Math. Phys.} 75 (1980) 103-151.
+\bibitem{EdwardsSokal} R.~G. Edwards, A.~D. Sokal. Generalization of the Fortuin-Kasteleyn-Swendsen-Wang representation and Monte Carlo algorithm. \emph{Phys. Rev. D} 38 (1988) 2009-2012.
+\bibitem{vdBM} J.~van den Berg, C.~Maes. Disagreement percolation in the study of Markov fields. \emph{Ann. Probab.} 22 (1994) 749-763.
+\bibitem{Dittmann} J.~Dittmann. On the Riemannian geometry of finite dimensional mixed states. \emph{Seminar Sophus Lie} 3 (1993) 73-87; Explicit formulae for the Bures metric, \emph{J. Phys. A} 32 (1999) 2663-2670.
+\bibitem{FEP} ActiveInferenceInstitute. fep\_formal, \texttt{information\_geometry.lean}, theorem \texttt{bernoulli\_fisherMatrix\_entry}. github.com/ActiveInferenceInstitute/fep\_formal. Read 5 November 2026.
+\bibitem{DLMF} B.~Braams. lean-DLMF, \texttt{DLMF/Elementary/Basic/Gudermannian.lean}, theorem \texttt{gudermannian\_elementary}. github.com/bjbraams/lean-DLMF. Read 5 November 2026.
+\bibitem{AFPgyro} M.~Mari\'c, M.~Markovi\'c. Gyrovector spaces. Archive of Formal Proofs, 16 March 2025.
+\bibitem{Uhlmann} A.~Uhlmann. The ``transition probability'' in the state space of a *-algebra. \emph{Rep. Math. Phys.} 9 (1976) 273-279.
+\bibitem{Hubner} M.~H\"ubner. Explicit computation of the Bures distance for density matrices. \emph{Phys. Lett. A} 163 (1992) 239-242.
+\bibitem{Cannon} J.~W. Cannon, W.~J. Floyd, R.~Kenyon, W.~R. Parry. Hyperbolic geometry. In \emph{Flavors of Geometry}, MSRI Publ. 31, Cambridge (1997) 59-115.
+\bibitem{LQI} A.~Meiburg. Lean-QuantumInfo. github.com/Timeroot/Lean-QuantumInfo. Read 9 September 2026.
+\bibitem{infotheo} R.~Affeldt, M.~Hagiwara, J.~S\'enizergues. Formalization of Shannon's theorems. \emph{J. Autom. Reasoning} 53 (2014) 63-103.
+\bibitem{CoqQ} L.~Zhou, G.~Barthe, P.-Y. Strub, J.~Liu, M.~Ying. CoqQ: foundational verification of quantum programs. \emph{Proc. ACM Program. Lang.} 7 (POPL), 2023.
+\bibitem{IMD} A.~Bordg, H.~Lachnitt, Y.~He. Certified quantum computation in Isabelle/HOL. \emph{J. Autom. Reasoning} 65 (2021) 691-709.
+\ifanon\else
+\bibitem{Three} B.~G. Srivats. Three laws for stepwise qubit reset: exact dissipation, an iterated logarithm at fixed step number, and the $\log^*$ step count. Zenodo, doi:10.5281/zenodo.23875117 (2026).
+\bibitem{OSID} B.~G. Srivats. A modular speed limit on the qubit: Bloch precession, saturation, channel data-processing, and the vanishing of modular flow at pure states. Zenodo, doi:10.5281/zenodo.20287850 (2026).
+\bibitem{QR} B.~G. Srivats. Fisher information as the squared Lorentz factor: conformal equivalence of the Bures and Beltrami-Klein metrics on the qubit Bloch ball. \emph{Quantum Reports} 8(3), 68 (2026).
+\bibitem{Next} B.~G. Srivats. The squared Lorentz factor in quantum computation: Grover search, quantum batteries, and the Zeno effect. \emph{Next Research} 10, 101888 (2026).
+\bibitem{BioS} B.~G. Srivats. The Hill coefficient as Fisher information. \emph{BioSystems} 266, 105847 (2026).
+\bibitem{EJPAM} B.~G. Srivats. Three Fisher-Rao identities on the binary statistical manifold. \emph{Eur. J. Pure Appl. Math.} 19(2), 7819 (2026).
+\fi
+\end{thebibliography}

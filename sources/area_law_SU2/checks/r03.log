@@ -1,0 +1,25 @@
+A. zonal LP (theta grid n=120), max Var over chordal-1-Lip f(theta); compare kappa_perp and Var(x1)
+  rho=0.0   maxVar_zonal=0.250002  Var(x1)=0.250000  kappa_perp=0.250000  ratio=1.00001
+  rho=0.5   maxVar_zonal=0.244566  Var(x1)=0.242386  kappa_perp=0.247436  ratio=0.98840
+  rho=1     maxVar_zonal=0.229689  Var(x1)=0.221726  kappa_perp=0.240194  ratio=0.95627
+  rho=2     maxVar_zonal=0.186143  Var(x1)=0.162709  kappa_perp=0.216564  ratio=0.85953
+  rho=3     maxVar_zonal=0.144578  Var(x1)=0.109539  kappa_perp=0.189308  ratio=0.76372
+  rho=4     maxVar_zonal=0.113721  Var(x1)=0.073438  kappa_perp=0.164512  ratio=0.69127
+  rho=6     maxVar_zonal=0.080896  Var(x1)=0.036886  kappa_perp=0.127121  ratio=0.63637
+  rho=10    maxVar_zonal=0.048287  Var(x1)=0.014112  kappa_perp=0.085419  ratio=0.56530
+VERDICT A zonal LP stays below kappa_perp: PASS
+B. two-variable LP on a disk grid
+  grid size 180
+  rho=0.0  maxVar=0.251582  discrete Var(x2)=0.250000  kappa_perp=0.250000  maxVar/discrete Var(x2)=1.00633  (17s)
+  rho=2.0  maxVar=0.217812  discrete Var(x2)=0.216564  kappa_perp=0.216564  maxVar/discrete Var(x2)=1.00576  (31s)
+  rho=4.0  maxVar=0.165273  discrete Var(x2)=0.164512  kappa_perp=0.164512  maxVar/discrete Var(x2)=1.00463  (43s)
+VERDICT B (allowing 3 percent discretisation slack) : PASS
+C. full S^3: f=min_i(c_i+|x-p_i|), projected subgradient ascent
+  quadrature points 27040 Var_sigma(x2)= 0.24999999999999997
+  rho=0.0  best Var over 6 starts=0.222874  kappa_perp=0.250000  ratio=0.89150   all=[np.float64(0.2229), np.float64(0.219), np.float64(0.2154), np.float64(0.2193), np.float64(0.2214), np.float64(0.2214)]
+  rho=1.0  best Var over 6 starts=0.220108  kappa_perp=0.240194  ratio=0.91638   all=[np.float64(0.2054), np.float64(0.2201), np.float64(0.2188), np.float64(0.2146), np.float64(0.2187), np.float64(0.2174)]
+  rho=2.0  best Var over 6 starts=0.198235  kappa_perp=0.216564  ratio=0.91537   all=[np.float64(0.196), np.float64(0.1966), np.float64(0.1904), np.float64(0.1943), np.float64(0.1982), np.float64(0.198)]
+  rho=3.0  best Var over 6 starts=0.172813  kappa_perp=0.189308  ratio=0.91287   all=[np.float64(0.1722), np.float64(0.1706), np.float64(0.1656), np.float64(0.1698), np.float64(0.1728), np.float64(0.1723)]
+  rho=4.0  best Var over 6 starts=0.150223  kappa_perp=0.164512  ratio=0.91314   all=[np.float64(0.1497), np.float64(0.1479), np.float64(0.1445), np.float64(0.1475), np.float64(0.1502), np.float64(0.1488)]
+VERDICT C: PASS  max ratio 0.91638
+Sanity: geodesic function theta at rho=0, Var= 0.3224670334241133  pi^2/12-1/2= 0.3224670334241132

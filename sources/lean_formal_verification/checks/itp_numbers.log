@@ -1,0 +1,18 @@
+PASS  windows: closed form equals bisection, and the exact window contains the closed one
+PASS  clustering closed window exceeds the lgt window for every d >= 2
+d=2: area 1/4 (0.34657), clustering 1/16 (0.071921), lgt 1/32; hand SU(2) 2
+d=3: area 1/8 (0.14384), clustering 1/48 (0.021753), lgt 1/64; hand SU(2) 1
+d=4: area 1/12 (0.091161), clustering 1/80 (0.012823), lgt 1/96; hand SU(2) 2/3
+our import closure: 2399 ['Confinement.AreaLaw', 'Confinement.Bonds', 'Confinement.Clustering', 'Confinement.Expansion', 'Confinement.Lattice', 'Confinement.SpecialUnitary', 'Confinement.Twist']
+gates: {'FisherLorentz': '229', 'Confinement': '291', 'YMStatement': '139', 'YMReview': '5'}
+PASS  all four libraries report the gate
+PASS  Eriksson forced bound at d=4: closed form equals bisection on his two hypotheses  5.60204e-8
+PASS  window ratio at d=4 lies between 1.4 and 1.6 million, against the closed window 1/12  1.48755e+6
+PASS  clustering ratio against 1/40000 at d=4 is 500 exactly
+PASS  Eriksson clustering forced bound at d=4: stationary point equals grid maximum, value near 6.9e-5  6.8578e-5
+PASS  import closure of RestrictedGate re-measured from the clone  26828 lines, 50 modules
+PASS  area-law bound above the exact d=2 SU(2) loop  cells=2176, violations=0
+PASS  printed values match the computed ones
+{'locExpansion': 192, 'locLattice': 94, 'locGaugeInvariance': 67, 'locBonds': 290, 'locTwist': 161, 'locAreaLaw': 397, 'locClustering': 951, 'locSpecialUnitary': 314, 'locInstances': 116, 'locAudit': 34, 'locConfinement': 2616, 'locAreaCone': 2399, 'declConfinement': 117, 'locFisher': 1786, 'modFisher': 14, 'declFisher': 93, 'gateConfinement': 291, 'gateFisher': 229, 'gateTotal': 664, 'gateYM': 139, 'gateYMR': 5, 'locYM': 1486, 'numCells': 2176, 'erikLines': 26828}
+
+OVERALL: ALL PASS

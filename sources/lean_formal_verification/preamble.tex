@@ -1,0 +1,14 @@
+\usepackage{fontspec}
+\setmonofont{DejaVuSansMono.ttf}[Scale=0.80]
+\usepackage{amssymb,booktabs}
+
+\newif\ifanon
+\newcommand{\selfcite}[1]{\ifanon[withheld]\else\cite{#1}\fi}
+\input{metrics.tex}
+\input{dois.tex}
+\input{mutation_prose.tex}
+\ccsdesc[500]{Theory of computation~Logic and verification}
+\ccsdesc[300]{Mathematics of computing~Probability and statistics}
+\keywords{Lean 4, Mathlib, lattice gauge theory, Yang-Mills, confinement, area law, exponential clustering, axiom audit, Fisher information, information geometry}
+\title{Formal Verification of Strong-Coupling Gauge Theory and Qubit Information Geometry in Lean 4}
+\titlerunning{Strong-Coupling Gauge Theory and Information Geometry in Lean 4}

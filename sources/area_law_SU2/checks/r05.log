@@ -1,0 +1,24 @@
+PASS  exact torus formula reduces to (I2/I1)^(RT) for large L  ratio=1.0
+PASS  Theorem 1(b), exact d=2 torus, all L<=10, R<=L/2, T<=L, beta_W grid  cells=3420 nontrivial(bound<1)=2941 max |W|/bound=0.705487 viol=[]
+PASS  N_t=1 d=2 correlator decays at the exact rate I2/I1  0.1948712758
+PASS  Corollary Polyakov N_t=1 exact d=2: pre-tilt and tilted bounds, x != y  cells=792 nontrivial=640 max ratio pre-tilt=0.1764, tilted=0.1486
+   x=y, N_t=1, d=2, L=6, beta_W=0.04: exact <(1/2 Tr P)^2>=0.25000  printed bound inf_a 2 sqrt2 q/(1-q)=0.05772  violated=True
+   x=y, N_t=1, d=2, L=6, beta_W=0.1: exact <(1/2 Tr P)^2>=0.25000  printed bound inf_a 2 sqrt2 q/(1-q)=0.14887  violated=True
+   x=y, N_t=1, d=2, L=6, beta_W=0.2: exact <(1/2 Tr P)^2>=0.25000  printed bound inf_a 2 sqrt2 q/(1-q)=0.31427  violated=False
+   x=y, N_t=1, d=2, L=6, beta_W=0.4: exact <(1/2 Tr P)^2>=0.25000  printed bound inf_a 2 sqrt2 q/(1-q)=0.70711  violated=False
+   (Corollary states r is 'the largest coordinate distance' and never excludes x=y; r=0 fails at small beta)
+   ring L=3: beta_W=0.1  sup Lipschitz of m=0.025613  h_x=|beta|/(1-|beta|)=0.025641 ratio=0.9989
+   ring L=3: beta_W=0.4  sup Lipschitz of m=0.109009  h_x=|beta|/(1-|beta|)=0.111111 ratio=0.9811
+   ring L=3: beta_W=0.8  sup Lipschitz of m=0.233110  h_x=|beta|/(1-|beta|)=0.250000 ratio=0.9324
+   ring L=3: beta_W=1.2  sup Lipschitz of m=0.364480  h_x=|beta|/(1-|beta|)=0.428571 ratio=0.8505
+   ring L=3: beta_W=1.6  sup Lipschitz of m=0.504845  h_x=|beta|/(1-|beta|)=0.666667 ratio=0.7573
+   ring L=3: beta_W=1.9  sup Lipschitz of m=0.621295  h_x=|beta|/(1-|beta|)=0.904762 ratio=0.6867
+PASS  Lemma comp, exact 3-ring, sampled gauge fields: Lip(m) <= h_x
+PASS  Griffiths: |<sigma_l>_J| <= <sigma_l>_{|J|} on a small Z_2 complex
+   d   Theorem 1    Ising(Z^(d-1)) slab+GKS   ratio   Z2 d=3 dual (Lebowitz-Pfister route)   ratio
+   3   1.0000      0.440687                 2.269     0.761413                               1.313
+   4   0.6667      0.221655                 3.008
+   5   0.5000      0.149695                 3.34
+PASS  d=2 exact: I2/I1(x) <= tanh(x), consistent with |W_SU2(beta_W)| <= W_Z2(J=beta_W)
+
+OVERALL: ALL PASS

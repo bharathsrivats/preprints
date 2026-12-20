@@ -1,0 +1,271 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1.15in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathrsfs}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+\numberwithin{equation}{section}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Var}{\mathrm{Var}}
+\newcommand{\Cov}{\mathrm{Cov}}
+\newcommand{\SU}{\mathrm{SU}}
+\newcommand{\SO}{\mathrm{SO}}
+\newcommand{\Tr}{\mathrm{Tr}}
+\newcommand{\ip}[2]{\langle #1,#2\rangle}
+\newcommand{\HS}{\mathrm{HS}}
+\newcommand{\kperp}{\kappa_\perp}
+
+\title{An explicit area law for $\SU(2)$ lattice Yang-Mills theory up to $\beta_W=2/(d-1)$, and a machine-checked area law for $\SU(N)$}
+\author{Bharath G. Srivats\\ \small Independent Researcher, Sacramento, California, USA}
+\date{\small 31 October 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We prove two area laws for lattice Yang-Mills theory with the Wilson action, in lattice units at fixed coupling. First, for $\SU(2)$ on $\Z^d$, $d\ge 2$, Wilson's area law holds for every Gibbs measure and every torus measure at $|\beta_W|<2/(d-1)$, which is $2/3$ in four dimensions and $1$ in three. The string tension is at least $\operatorname{arccosh}(2/|\beta_W|-(d-2))$, which has the correct leading behaviour at small coupling, and Polyakov loop correlators decay exponentially for every temporal extent. In four dimensions the range is four times that of Cao, Nissim and Sheffield at $N=2$ and three times what Fr\"ohlich's comparison with $\mathbb Z_2$ gives through the Ising model; it also passes the deconfinement points of $\mathbb Z_2$ gauge theory, so it lies beyond that comparison altogether. The argument combines the slab decomposition of Durhuus and Fr\"ohlich with the sharp Wasserstein bound for von Mises-Fisher laws on $S^3$, whose proof is given in full for the fields that occur. Second, for every gauge group with a nontrivial central character, in particular $\SU(N)$ for all $N\ge 2$, a one-page argument by positive expansion and centre twist gives the area law at $4(d-1)|\beta_W|<1$. This second theorem is machine-checked in Lean 4 with Mathlib, using only the three standard axioms. An earlier machine-checked area law for $\SU(N)$, by a different method and in a far smaller range of couplings, is due to Eriksson; an earlier posting of this note wrongly said that searches had found none. Nothing here concerns the continuum limit or the Clay Millennium problem.
+\end{abstract}
+
+\section{Result}
+
+Let $G=\SU(2)$ and let $S(Q)=2\beta\sum_p \mathrm{Re}\,\Tr\, Q_p$ be the Wilson action, with $\beta_W=4\beta$ the conventional coupling, so the weight is $\exp(\tfrac12\beta_W\sum_p \mathrm{Re}\,\Tr\, Q_p)$. A \emph{Gibbs measure} is a probability measure on $G^{E(\Z^d)}$ satisfying the DLR equations of the Wilson specification. Set $z=2(d-1)$ and, for $x\in\Z^{d-1}$,
+\begin{equation}\label{eq:G}
+G_\beta(x)=\sum_{k\ge 1}|\beta|^k\, n_k(x),
+\end{equation}
+where $n_k(x)$ is the number of $k$-step nearest-neighbour walks on $\Z^{d-1}$ from $0$ to $x$. For $a\ge 0$ put $q(a)=|\beta|(2\cosh a+2(d-2))$. When $z|\beta|<1$, the equation $q(m)=1$ has the unique positive root
+\begin{equation}\label{eq:m}
+m(\beta)=\operatorname{arccosh}\Bigl(\frac{1}{2|\beta|}-(d-2)\Bigr).
+\end{equation}
+
+\begin{theorem}\label{thm:main}
+Let $d\ge 2$ and $0<|\beta|<1/(2(d-1))$, that is $0<|\beta_W|<2/(d-1)$. Let $W_{R,T}=\tfrac12\Tr\, Q_\ell$ for a planar rectangular loop $\ell$ with side $R\ge 1$ along $e_1$ and side $T\ge 1$ along $e_d$.
+\begin{enumerate}
+\item[(a)] For every Gibbs measure $\mu$ on $\Z^d$,
+\begin{equation}\label{eq:main}
+|\mu(W_{R,T})|\le \bigl(\sqrt2\,G_\beta(Re_1)\bigr)^{T}.
+\end{equation}
+\item[(b)] For the Wilson measure on the torus $(\Z/L\Z)^d$, $L\ge 2$, with $R\le L/2$ and $T\le L$, the same bound holds with $G_\beta(Re_1)$ replaced by $\sum_{\xi\in L\Z^{d-1}}G_\beta(Re_1+\xi)$.
+\item[(c)] For $0<a<m(\beta)$ and $q=q(a)<1$,
+\[
+G_\beta(Re_1)\le e^{-aR}\frac{q}{1-q},\qquad \sum_{\xi\in L\Z^{d-1}}G_\beta(Re_1+\xi)\le 2e^{-aR}\frac{q}{1-q}.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{corollary}\label{cor:tension}
+In the setting of Theorem \ref{thm:main}, for $0<a<m(\beta)$ and $K=\log(\sqrt2\,q(a)/(1-q(a)))$ one has $|\mu(W_{R,T})|\le \exp(-aRT+KT)$ on $\Z^d$, with $\log 2$ added to $K$ on the torus. Exchanging the two directions (on the torus, when both sides are at most $L/2$) gives $|\mu(W_{R,T})|\le\exp(-aRT+K_+\min(R,T))$, where $K_+$ is the positive part of $K$, with the $\log 2$ included on the torus. Therefore the string tension is at least $m(\beta)$, and the static potential obeys $V(R)\ge aR-K$. As $\beta\to 0$, $m(\beta)/(-\log|\beta|)\to 1$.
+\end{corollary}
+
+\begin{corollary}\label{cor:polyakov}
+Let $0<|\beta|<1/(2(d-1))$ and consider the Wilson measure on $(\Z/L\Z)^{d-1}\times\Z/N_t\Z$ with $L\ge 2$ and any $N_t\ge 1$. Let $P_x$ be the Polyakov loop at the spatial site $x$, let $x\ne y$, and let $0<a<m(\beta)$. Then
+\begin{equation}\label{eq:poly}
+\bigl|\mu\bigl(\tfrac12\Tr P_x\;\tfrac12\Tr P_y\bigr)\bigr|\le\bigl(2\sqrt2\, e^{-a\,r}\,q(a)/(1-q(a))\bigr)^{N_t},
+\end{equation}
+where $r$ is the largest coordinate distance between $x$ and $y$ on the spatial torus. So the window contains no deconfined phase at any temporal extent. On $\Z^{d-1}\times\Z/N_t\Z$ every Gibbs measure has $\mu(\Tr P_x)=0$.
+\end{corollary}
+
+\section{Context}
+
+\begin{table}[h]
+\centering\small
+\input{table_windows.tex}
+\caption{Upper ends of the ranges of $\beta_W$ in which an area law for $\SU(2)$ is stated. Fractions are exact; decimals are computed in \texttt{checks/note\_numbers.py} from $K_c(\Z^2)=\tfrac12\log(1+\sqrt2)$ and the literature value $K_c(\Z^3)=0.221655$ \cite{FXL18}. Reading of the Durhuus-Fr\"ohlich rows: Remark \ref{rem:DF}. The last row holds for every $N$ with $\beta_W$ the same coupling.}
+\label{tab:windows}
+\end{table}
+
+\begin{remark}[Durhuus and Fr\"ohlich]\label{rem:DF}
+The decomposition behind every slab argument, including this one, is the identity \cite[Eq.~(1.24)]{DF80}: given the horizontal links, the vertical links form independent $(d-1)$-dimensional $\sigma$-models in an external gauge field. For $\SU(2)$ those authors bound the $O(4)$ two-point function by a random-walk expansion and chessboard estimates. Their estimates (A.3) to (A.5) treat an $O(4)$ coupling $\beta$ per bond, as the weight $e^{(1/2)\beta(S,\Delta S)}$ on their p.~133 shows, and reach $\beta<1/(2(\nu-1))$ (pp.~133 and 147); p.~147 adds in parentheses, with no details, that a more refined estimate reaches $\beta<1/(\nu-1)$. In the Wilson coupling the $O(4)$ coupling per bond is $\beta_W$, so the proved range is $\beta_W<1/(2(d-1))$, and we read the parenthetical as $\beta_W<1/(d-1)$. Their text is not fully consistent about the normalisation. The display $\vec S_1\cdot\vec S_2=\mathrm{tr}(\varphi(\vec S_1)^{-1}\varphi(\vec S_2))$ (p.~131) and the weight on p.~133 fit the normalised trace, while the words ``the character of the fundamental representation'' and the expansion (1.27) fit the unnormalised one, for which $\beta_W=2\beta$. Read that way, the parenthetical statement would be $\beta_W<2/(d-1)$, the range of Theorem \ref{thm:main}, stated without proof. Their route needs reflection positivity, hence $\beta>0$ and periodic boundary conditions, and it bounds an average over the gauge field. Theorem \ref{thm:main} holds uniformly in the gauge field, for both signs of $\beta$ and for all Gibbs measures, and supplies an explicit tension.
+\end{remark}
+
+\begin{remark}[The comparison with $\mathbb Z_2$]\label{rem:Z2}
+Fr\"ohlich's inequality \cite{Fro79} gives $|\langle W\rangle_{\SU(2),\beta_W}|\le\langle W\rangle_{\mathbb Z_2,\,J=\beta_W}$. With Griffiths' inequalities the slabs of the $\mathbb Z_2$ theory compare with the Ising model on $\Z^{d-1}$, and with sharpness of the Ising transition \cite{ABF87} this gives the area law for $\beta_W<K_c(\Z^{d-1})$: $0.4407$ in $d=3$, $0.2217$ in $d=4$. In $d=3$, duality with the Ising model and \cite{LP81} extend this to $0.7614$. Theorem \ref{thm:main} exceeds these by $1.31$ and $3.01$. More is true. The comparison gives nothing once the $\mathbb Z_2$ theory deconfines, at $0.7614$ in $d=3$ by duality and at the self-dual point $0.4407$ in $d=4$, the latter known from self-duality and numerics. Theorem \ref{thm:main} reaches $1$ and $2/3$, past both.
+\end{remark}
+
+\begin{remark}[Recent work]
+Cao, Nissim and Sheffield prove the area law for $\mathrm{U}(N)$ and $\SU(N)$ at $0\le\beta<1/(8(d-1))$ by verifying the uniform mass gap condition of \cite{DF80} through Bakry-\'Emery theory on the slab \cite[Theorem 1.6]{CNS25b}, in the normalisation used here. Theorem \ref{thm:main} replaces that step, for $N=2$ only, by a Wasserstein criterion with the sharp single-site constant; the threshold is the $O(4)$ mean-field value $zJ/4=1$. In a public record dated 18 October 2026 \cite{BB26}, Bhattacharjee and Bhattacharya prove the bound of Proposition \ref{prop:quarter}, and with it uniqueness and a transfer-matrix gap at $|\beta|<1/(6(d-1))$, which is $\beta_W<2/9$ in $d=4$. With coauthors they reach a gap at $\beta_W<1/3$ in $d=4$ by forest gauge fixing, and $0.345$ by plaquette blocks. Those statements concern the measure itself and are stronger in kind at those couplings. We searched for the range of Theorem \ref{thm:main} with several phrasings and did not find a proof of it; a negative search is not a proof of absence.
+\end{remark}
+
+\begin{table}[h]
+\centering\small
+\input{table_tension.tex}
+\caption{The tension bound $m(\beta)$ of \eqref{eq:m}. The last column is the leading strong-coupling value, exact in $d=2$, shown for scale; it is not a bound. Computed by two routes in \texttt{checks/note\_numbers.py}.}
+\label{tab:tension}
+\end{table}
+
+\section{Proof of Theorem \ref{thm:main}}
+
+\subsection{Conventions}
+Identify $\SU(2)$ with the unit sphere $S^3\subset\R^4$ (unit quaternions). Real-linear combinations of elements of $\SU(2)$ are quaternions $h=|h|V$ with $V\in\SU(2)$, where $|h|$ is the Euclidean norm of $\R^4$; hence $\|hX\|_\HS=\|Xh\|_\HS=|h|\,\|X\|_\HS$ for $X\in M_2(\mathbb{C})$, and $\mathrm{Re}\,\Tr(UW^*)=2\ip{u}{w}$. Let $\sigma$ be the uniform probability on $S^3$ and $d\mu_A(u)\propto e^{\ip{A}{u}}d\sigma(u)$ for $A\in\R^4$. Write $W_1$ for the Wasserstein distance of the chordal metric $|u-w|$.
+
+\begin{proposition}\label{prop:quarter}
+If $|A|,|A'|\le 4$ then $W_1(\mu_A,\mu_{A'})\le\tfrac14|A-A'|$.
+\end{proposition}
+The proof is in Appendix \ref{app:quarter}.
+
+\subsection{Slab structure}
+Write sites as $(x,t)$ with $x\in\Z^{d-1}$, $t\in\Z$. A link $(x,t)\to(x,t+1)$ is vertical, with variable $U^t_x$; all other links are horizontal. A horizontal plaquette contains no vertical link, and a vertical plaquette contains two vertical links, both in the same slab. So given the horizontal links, the slabs are conditionally independent \cite{DF80}. For neighbours $x,y$,
+\[
+\mathrm{Re}\,\Tr\, Q_p=\mathrm{Re}\,\Tr\bigl(U^t_x B' (U^t_y)^* B^*\bigr)=2\ip{u^t_x}{\Gamma_{xy}u^t_y},\qquad \Gamma_{xy}v=B\,v\,B'^*,
+\]
+where $B,B'$ are the horizontal links from $x$ to $y$ at levels $t,t+1$, and $\Gamma_{xy}\in\SO(4)$ with $\Gamma_{yx}=\Gamma_{xy}^{\mathsf T}$. Fix a finite $D\subset\Z^{d-1}$, a horizontal configuration, and the vertical links of slab $t$ outside $D$. The vertical links of slab $t$ in $D$ then have law $\nu$ on $(S^3)^D$ proportional to
+\begin{equation}\label{eq:slab}
+\exp\Bigl(4\beta\sum_{\{v,w\}}\ip{u_v}{\Gamma_{vw}u_w}\Bigr)\prod_{v\in D} d\sigma(u_v),
+\end{equation}
+the sum running over bonds with at least one end in $D$. The single-site conditional law at $v$ is $\mu_{A_v}$ with $A_v=4\beta\sum_{w\sim v}\Gamma_{vw}u_w$, and $|A_v|\le 4|\beta|z<4$. The whole construction applies verbatim with $D$ the spatial torus and no exterior.
+
+\subsection{Comparison lemma}
+
+\begin{lemma}\label{lem:comp}
+Let $x\ne y$ in $D$, and let $\nu_x^{u}$ be the law of $u_x$ under $\nu$ conditioned on $u_y=u$. Then
+\[
+W_1(\nu_x^{u},\nu_x^{u'})\le G_\beta(x-y)\,|u-u'|.
+\]
+On the torus, $G_\beta(x-y)$ is replaced by $\sum_{\xi\in L\Z^{d-1}}G_\beta(x-y+\xi)$. If moreover $\bar m$ denotes the mean of $u_x$ under $\nu$, then $|\bar m|\le\lambda^{\delta}/(1-\lambda)$, where $\lambda=z|\beta|$ and $\delta$ is the graph distance from $x$ to the complement of $D$; on the torus $\bar m=0$.
+\end{lemma}
+
+\begin{proof}
+Put $D'=D\setminus\{y\}$. Let $\gamma_v,\gamma'_v$ be the single-site kernels of $\nu^{u},\nu^{u'}$ on $(S^3)^{D'}$, the laws with $u_y$ frozen at $u$ and at $u'$. Let $\pi$ be a coupling of $\nu^u$ and $\nu^{u'}$ and $d_v(\pi)=\E_\pi|u_v-u'_v|$. Choose $v\in D'$ and build $\pi_v$ by keeping all coordinates off $v$ and drawing the pair at $v$ from an optimal $W_1$ coupling of $\gamma_v(\cdot\mid u_{D'\setminus v})$ and $\gamma'_v(\cdot\mid u'_{D'\setminus v})$, chosen measurably \cite[Corollary 5.22]{Vil09}. Resampling a site from its conditional law preserves each marginal, so $\pi_v$ is again a coupling, and Proposition \ref{prop:quarter} gives
+\begin{equation}\label{eq:sweep}
+d_v(\pi_v)\le |\beta|\sum_{w\sim v,\,w\in D'}d_w(\pi)+r_v,\qquad r_v=|\beta|\,|u-u'|\,\#\{\text{bonds between $v$ and $y$}\}.
+\end{equation}
+Let $M$ be the matrix on $D'$ with $M_{vw}=|\beta|$ for each bond between $v$ and $w$; its row sums are at most $\lambda<1$. Let $h=(I-M)^{-1}r$, and let $\varepsilon(\pi)=\max_v(d_v(\pi)-h_v)_+$. Since $h=Mh+r$, inequality \eqref{eq:sweep} gives $d_v(\pi_v)-h_v\le\lambda\,\varepsilon(\pi)$, and the other entries are unchanged. One sweep through $D'$ therefore multiplies $\varepsilon$ by at most $\lambda$. So there are couplings with $d_x\le h_x+\epsilon$ for every $\epsilon>0$, whence $W_1(\nu_x^u,\nu_x^{u'})\le h_x$. Expanding the Neumann series, $h_x=|u-u'|\sum_{k\ge 1}|\beta|^k\,\#\{\text{$k$-step walks from $y$ to $x$ that stay in $D'$ after the start}\}$, which is at most $G_\beta(x-y)|u-u'|$; on the torus, walks lift to $\Z^{d-1}$.
+
+For the mean, the map $u\mapsto -u$ sends the law with boundary field $\eta$ to the law with boundary field $-\eta$, because \eqref{eq:slab} is even. On the torus there is no boundary, so $\bar m=0$. Otherwise run the same sweep for the two laws with boundaries $\eta$ and $-\eta$, with source $r_v=2|\beta|\,\#\{w\sim v:w\notin D\}$. A walk from $x$ to the complement of $D$ has at least $\delta$ steps, so $2|\bar m|\le W_1\le 2\sum_{k\ge\delta}\lambda^k$.
+\end{proof}
+
+\subsection{The two-point operator}
+With $\nu$ as above and $x,y\in D$, $x\ne y$, define on $M_2(\mathbb C)$ the map $\Phi(X)=\E_\nu[U_xXU_y^*]$.
+
+\begin{lemma}\label{lem:phi}
+$\|\Phi\|_{\HS\to\HS}\le\sqrt2\,G_\beta(x-y)+|\bar m_x|\,|\bar m_y|$.
+\end{lemma}
+
+\begin{proof}
+Let $m(u')=\E_\nu[U_x\mid U_y=u']$, a quaternion. Then $\Phi(X)=\E[(m(U_y)-\bar m_x)XU_y^*]+\bar m_xX\bar m_y^*$, so $\|\Phi(X)\|_\HS\le(\E|m(U_y)-\bar m_x|+|\bar m_x||\bar m_y|)\|X\|_\HS$. With $U'_y$ an independent copy of $U_y$, $|m(U_y)-\bar m_x|\le\E'|m(U_y)-m(U'_y)|$. The coordinate functions $\ip{\cdot}{e}$ are $1$-Lipschitz, so $|m(u')-m(u'')|\le W_1(\nu_x^{u'},\nu_x^{u''})\le G_\beta(x-y)|u'-u''|$ by Lemma \ref{lem:comp}, and $\E|U_y-U'_y|\le(\E|U_y-U'_y|^2)^{1/2}\le\sqrt2$.
+\end{proof}
+
+\subsection{Conclusion of the proof}
+Take the loop with corners $(x,0),(y,0),(y,T),(x,T)$, $y=x+Re_1$, and let $H_t$ be the product of the horizontal links from $(x,t)$ to $(y,t)$. Then
+\[
+\Tr\, Q_\ell=\Tr\bigl(U^0_x\cdots U^{T-1}_x\,H_T\,(U^{T-1}_y)^*\cdots(U^0_y)^*\,H_0^*\bigr).
+\]
+Let $D_n$ be the ball of radius $n$ around $x$ in $\Z^{d-1}$, and condition on every link except the vertical links of slabs $0,\dots,T-1$ over $D_n$. These slabs are conditionally independent, so with $\Phi_t$ the operator of slab $t$,
+\[
+\E\bigl[\tfrac12\Tr\, Q_\ell\mid\cdots\bigr]=\tfrac12\Tr\bigl(\Phi_0\circ\cdots\circ\Phi_{T-1}(H_T)\,H_0^*\bigr).
+\]
+Since $\|H_0\|_\HS=\|H_T\|_\HS=\sqrt2$, the modulus is at most $\prod_t\|\Phi_t\|_{\HS\to\HS}\le(\sqrt2\,G_\beta(Re_1)+\lambda^{2\delta_n}(1-\lambda)^{-2})^T$, where $\delta_n\to\infty$. This holds for every value of the conditioning variables, and $\mu(W_{R,T})$ does not depend on $n$; letting $n\to\infty$ gives (a). For (b) take $D$ to be the spatial torus. Slabs $0,\dots,T-1$ are distinct because $T\le L$, and both means vanish.
+
+For (c), every walk from $0$ to $Re_1$ satisfies $e^{aR}=e^{a\Delta_1}$ with $\Delta_1$ its first-coordinate displacement, so $e^{aR}n_k(Re_1)\le\sum_{\text{walks}}e^{a\Delta_1}=(2\cosh a+2(d-2))^k$, and summing over $k$ gives the first bound. On the torus, $R\le L/2$ forces $|\Delta_1|\ge R$ for every lift, so $e^{aR}\le e^{a\Delta_1}+e^{-a\Delta_1}$, which gives the factor $2$. \qed
+
+\begin{proof}[Proof of Corollary \ref{cor:tension}]
+Insert (c) in (a) or (b). Exchanging the roles of $e_1$ and $e_d$ is legitimate because the construction does not distinguish them. The limit as $\beta\to0$ follows from \eqref{eq:m}, since $\operatorname{arccosh}(s)=\log(2s)+o(1)$ as $s\to\infty$.
+\end{proof}
+
+\begin{proof}[Proof of Corollary \ref{cor:polyakov}]
+The linear map $X\mapsto P_xXP_y^*$ on $M_2(\mathbb C)$ has trace $\Tr P_x\,\Tr P_y^*$, and $\Tr P_y^*=\Tr P_y$ on $\SU(2)$. Given the horizontal links, its expectation is $\Phi_0\circ\cdots\circ\Phi_{N_t-1}$, with $\|\Phi_t\|_{\HS\to\HS}\le\sqrt2\sum_\xi G_\beta(x-y+\xi)$ by Lemma \ref{lem:phi}, the means vanishing on the torus. The trace of an operator on a $4$-dimensional space is at most $4$ times its norm, which cancels the prefactor $\tfrac14$. The tilt of Theorem \ref{thm:main}(c) along the coordinate of largest distance gives \eqref{eq:poly}. On $\Z^{d-1}\times\Z/N_t\Z$, $\E[\tfrac12\Tr P_x\mid\cdots]=\tfrac12\Tr\prod_t\bar m^t_x$ and Lemma \ref{lem:comp} sends each factor to $0$ as $D\uparrow\Z^{d-1}$.
+\end{proof}
+
+\section{Limits of the method}
+
+\begin{proposition}\label{prop:sharp}
+The range $|\beta|<1/(2(d-1))$ is exact for the single-site criterion used above. At $A=0$ the constant $\tfrac14$ of Proposition \ref{prop:quarter} is attained by a coordinate function, since $\Var_\sigma\ip{u}{e}=\tfrac14$. Since $z\ge2$, the field at a site vanishes for suitable neighbours, so a change at one neighbour moves the site by exactly $|\beta|$ per unit, and the total influence on a site is $z|\beta|$.
+\end{proposition}
+
+Two further facts bound what a slab argument of this type can reach. A slab bound uniform in the gauge field must in particular hold for the trivial field, where the slab is the ferromagnetic $O(4)$ model in dimension $d-1$ at coupling $J=\beta_W$. In $d=4$ a Monte Carlo control (\texttt{checks/h\_ceiling.log}) shows the three-dimensional susceptibility growing with volume between $J=0.90$ and $J=0.98$, consistent with the known transition near $0.94$. A rigorous statement follows from the infrared bound of Fr\"ohlich, Simon and Spencer \cite{FSS76}: the $O(4)$ model on $\Z^3$ has long-range order for $J>(4/2)\,I_3=1.0109$, where $I_3=\int_{[-\pi,\pi]^3}(3-\sum_i\cos k_i)^{-1}\,dk/(2\pi)^3=0.50546$. So on the torus no slab bound uniform in the gauge field can hold for $\beta_W>1.0109$ in $d=4$, however refined the criterion, and Theorem \ref{thm:main} is within the factor $1.52$ of that ceiling. In the same control, the $N_t=1$ Polyakov susceptibility of the four-dimensional theory stays flat at $\beta_W=0.65$ and orders by $\beta_W=0.95$, consistent with Corollary \ref{cor:polyakov} and with a transition between $0.85$ and $0.95$. In $d=3$ the trivial field gives the two-dimensional $O(4)$ model, which is expected to have a gap at every coupling, but \cite[Section 7 and its appendix]{DF80} show that a suitable external gauge field can weaken clustering in a Gaussian version of the slab model, so uniformity in the gauge field is the obstacle there.
+
+\section{An elementary area law for every gauge group, machine-checked}\label{sec:lean}
+\sloppy
+
+Let $G$ be a group with measurable multiplication and inversion, $\mu_0$ a left-invariant probability measure on $G$, $z\in G$ central, and let $\chi:G\to\mathbb C$ be measurable with $|\chi|\le1$ and $\chi(zg)=\zeta\chi(g)$, $\zeta\ne1$. On the torus $(\Z/L\Z)^n\times\Z/L_t\Z$, $L\ge3$, take the weight $\exp(J\sum_p\mathrm{Re}\,\chi(Q_p))$. For $G=\SU(N)$, $N\ge2$, with Haar measure, $\chi=\Tr/N$ and $z=e^{2\pi i/N}\mathbf 1$, this is the Wilson weight with $J=\beta_W$.
+
+\begin{theorem}\label{thm:lean}
+Let $p=1-e^{-2|J|}$ and $2np<1$. For the $R\times T$ rectangle in a plane of a spatial direction and time, with $R\le L/2$ and $T\le L_t$,
+\[
+|\langle\chi(Q_\ell)\rangle|\le\Bigl(\frac{(2np)^R}{1-2np}\Bigr)^{T}.
+\]
+In particular, for $0<4n|\beta_W|<1$ and every $N\ge 2$, the $\SU(N)$ loop satisfies $|\langle\Tr Q_\ell/N\rangle|\le\exp(-\sigma RT+\kappa T)$ with $\sigma=-\log(4n|\beta_W|)>0$ and $\kappa=-\log(1-4n|\beta_W|)$.
+\end{theorem}
+
+\begin{proof}
+For a vertical plaquette $b$ put $h_b=e^{J\,\mathrm{Re}\,\chi(Q_b)+|J|}-1$, so $0\le h_b\le p(1+h_b)$ pointwise and the weight of $b$ is $e^{-|J|}(1+h_b)$. Expand $\prod_b(1+h_b)=\sum_A\prod_{b\in A}h_b$ over sets $A$ of vertical plaquettes, keeping the horizontal plaquettes as a positive factor $H$. Fix $A$. If in some slab $t$ crossed by the loop the plaquettes of $A$ do not join the two vertical sides of the loop, let $C$ be the cluster of the first side in the graph of those plaquettes, and multiply the vertical links of slab $t$ over $C$ by $z$. This preserves the measure, $H$ and every $h_b$ with $b\in A$, and it multiplies $\chi(Q_\ell)$ by $\zeta$. So the term of $A$ vanishes. Every surviving $A$ contains, in each of the $T$ slabs, the plaquettes over a self-avoiding path $\gamma_t$ between the two sides. For a fixed family $(\gamma_t)$, the pointwise bound gives
+\[
+\sum_{A\supseteq\bigcup_t\gamma_t}\int H\prod_{b\in A}h_b\le p^{\sum_t|\gamma_t|}\int H\prod_b(1+h_b).
+\]
+Summing over families, the denominator cancels, and the paths are counted by walks: at most $(2n)^k$ of length $k$, each of length at least $R$.
+\end{proof}
+
+The proof uses no analysis, no conditional measures and no decay estimate, and the slab structure appears only through the twist. Its range is smaller than that of Theorem \ref{thm:main} for $\SU(2)$ and than \cite{CNS25b} for $N\ge2$; its value is its generality and that it can be checked by machine. The theorem is formalised in Lean 4 with Mathlib, in the library \texttt{Confinement} of \cite{Lean26}: general form \texttt{area\_law\_general}, $\SU(N)$ forms \texttt{area\_law\_SU}, \texttt{area\_law\_SU\_window} and \texttt{area\_law\_SU\_exp}. The build fails unless every theorem in the library depends only on \texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}. The file also proves that the partition function is positive and that plaquette and rectangle holonomies conjugate under gauge transformations, so the loop closes. Deliberate mutations of the definitions and constants make the build fail, some of them only by breaking a proof script, so single counting of plaquettes and the use of the real part are guarded by reading the 94-line definitions file. This is not the first machine-checked area law. Eriksson \cite{Eri26} proved in Lean 4, in a paper dated 2 July 2026, a volume-uniform area law for $\SU(N)$ and every closed loop, with an intrinsic filling area, by a formalised Koteck\'y-Preiss expansion. With $\rho=e^{|\beta_W|}-1$ his hypotheses force $\rho<(16d+1)^{-4}$, so $|\beta_W|<5.6\times10^{-8}$ at $d=4$, against $1/12$ here. Theorem \ref{thm:lean} is stated for rectangles, while his covers all closed loops; ours covers any group with a detected centre, while his covers $\SU(N)$. An earlier posting of this note (Zenodo record 23838966) said that searches of public Lean code had found no earlier machine-checked area law. Those searches missed his work, the statement was wrong, and it is withdrawn.
+
+\section{What is not claimed}
+
+The theorem is a strong-coupling statement in lattice units. In $d=4$ the range ends at $\beta_W=2/3$, below the scaling region of the theory. It says nothing about the continuum limit, about a mass gap of the Yang-Mills measure, or about uniqueness of the Gibbs measure in the range; the area law holds for all Gibbs measures whether or not there is more than one. It is specific to $\SU(2)$: for $\SU(N)$ with $N\ge3$ the zero field is not the worst case of the single-link sensitivity, so the proof does not transfer. Its contribution is a constant and an explicit tension in a classical regime. Theorem \ref{thm:main} is checked by hand and by the computations of Appendix \ref{app:checks}; only Theorem \ref{thm:lean} is machine-checked.
+
+\appendix
+
+\section{Proof of Proposition \ref{prop:quarter}}\label{app:quarter}
+
+Put $\rho=|A|$ and $\kperp(\rho)=I_2(\rho)/(\rho I_1(\rho))$, with $\kperp(0)=\tfrac14$. Since $r_\nu(s):=I_{\nu+1}(s)/I_\nu(s)$ satisfies $r_\nu(s)=1/(2(\nu+1)/s+r_{\nu+1}(s))$, we have $0<r_\nu(s)<s/(2(\nu+1))$ and
+\begin{equation}\label{eq:ratio}
+r_\nu(s)>\frac{1}{2(\nu+1)/s+s/(2(\nu+2))}.
+\end{equation}
+Taking $\nu=1$ gives $\kperp(\rho)<\tfrac14$ for $\rho>0$. We prove: for $\rho\le4$ and $f$ chordal $1$-Lipschitz on $S^3$,
+\begin{equation}\label{eq:var}
+\Var_{\mu_A}(f)\le\kperp(\rho).
+\end{equation}
+This gives the Proposition. The function $\ip{\cdot}{e}$ is also $1$-Lipschitz, so for a unit vector $e$, $\Cov_{\mu_A}(f,\ip{u}{e})\le\kperp(\rho)\le\tfrac14$ by Cauchy-Schwarz. With $e=(A'-A)/|A'-A|$, $\frac{d}{dt}\int f\,d\mu_{A+te}=\Cov_{\mu_{A+te}}(f,\ip{u}{e})$, the segment stays in the ball of radius $4$, and Kantorovich-Rubinstein duality concludes.
+
+\emph{Step 1 (Steklov bound).} Let $B$ be the unit ball of $\R^4$, $dS$ the surface measure on $S^3$, and $w(x)=e^{\ip{A}{x}}$. Let
+\[
+\sigma_1(A)=\inf\Bigl\{\int_Bw|\nabla\phi|^2dx:\int_{S^3}w\phi\,dS=0,\ \int_{S^3}w\phi^2dS=1\Bigr\}.
+\]
+Let $F(x)=\inf_v(f(v)+|x-v|)$ be the McShane extension, so $F=f$ on $S^3$ and $|\nabla F|\le1$ almost everywhere. Put $g=f-\E_{\mu_A}f$, $N=\int_{S^3}g^2w\,dS$, and let $\Phi\in H^1(B)$ solve $\int_Bw\nabla\Phi\cdot\nabla\zeta\,dx=\int_{S^3}g\zeta w\,dS$ for all $\zeta\in H^1(B)$ (Lax-Milgram modulo constants; compatible because $\int gw\,dS=0$). With $\mathcal G=\int_Bw\,dx$ and $\mathcal E=\int_Bw|\nabla\Phi|^2dx$, taking $\zeta=F$ gives $N=\int_Bw\nabla\Phi\cdot\nabla F\,dx\le(\mathcal{GE})^{1/2}$. Taking $\zeta=\Phi-c$ with $c$ the $w$-mean of $\Phi$ on $S^3$ gives $\mathcal E\le(\mathcal E/\sigma_1)^{1/2}N^{1/2}$. Hence $N\le\mathcal G/\sigma_1$. Since $\int_{S^3}w\,dS=4\pi^2I_1(\rho)/\rho$ and $\mathcal G=4\pi^2I_2(\rho)/\rho^2$ (from $\frac{d}{ds}[s^2I_2(s)]=s^2I_1(s)$), we get $\Var_{\mu_A}(f)\le\kperp(\rho)/\sigma_1(A)$. It remains to show $\sigma_1(A)=1$ for $0\le\rho\le4$.
+
+\emph{Step 2 (Jacobi matrices).} At $\rho=0$ this is the Steklov problem of the ball, with eigenvalues the degrees $l\ge0$, so $\sigma_1=1$. For $\rho>0$ take $A=\rho e_1$, $k=\rho/2\le2$ and $\phi=e^{-kx_1}\psi$. Then $\mathrm{div}(w\nabla\phi)=e^{kx_1}(\Delta\psi-k^2\psi)$, $\int w\phi^2dS=\int\psi^2dS$, and the Euler-Lagrange problem reads $\Delta\psi=k^2\psi$ in $B$, $(\partial_r-kx_1)\psi=\sigma\psi$ on $S^3$. Regular solutions are sums of $r^{-1}I_{l+1}(kr)Y_l$ with $Y_l$ a spherical harmonic of degree $l$, and on $S^3$ the operator $\partial_r$ acts on degree $l$ as multiplication by $l+kr_{l+1}$, where $r_\nu=r_\nu(k)$. The stabiliser $\SO(3)$ of $e_1$ splits $L^2(S^3)$ into sectors $j\ge0$, with orthonormal basis given by normalised $C^{(j+1)}_n(\cos\theta)\sin^j\theta\,Y_{j,m}(\omega)$, of degree $l=n+j$. In sector $j$ the problem is the eigenvalue problem of the Jacobi matrix $T^{(j)}=\mathrm{diag}(l+kr_{l+1})-kJ^{(j)}$, where $J^{(j)}$ is multiplication by $\cos\theta$, with positive off-diagonal entries; for $j=0$ these equal $\tfrac12$.
+
+\emph{Step 3 (sectors $j\ge1$).} Let $h$ be a harmonic homogeneous polynomial of degree $j$ in the coordinates orthogonal to $e_1$. Then $\phi=h$ satisfies $\mathrm{div}(w\nabla\phi)=0$ and $\partial_\nu\phi=j\phi$, so $\sigma=j$ is an eigenvalue of sector $j$. Its coefficient vector is strictly positive, because on $S^3$, $\psi=e^{k\cos\theta}\sin^j\theta\,Y_{j,m}$ and $e^{z\cos\theta}$ has positive coefficients in the Gegenbauer basis $C^{(j+1)}_n$. Since $T^{(j)}$ has negative off-diagonal entries and compact resolvent, its lowest eigenvalue has a nonnegative eigenvector, which cannot be orthogonal to a strictly positive one. So the lowest eigenvalue is $j\ge1$.
+
+\emph{Step 4 (sector $j=0$).} Let $a_m=m-1+kr_{m+1}$ and $b^2=k^2/4\le1$, so $T^{(0)}-I$ has diagonal $(a_m)_{m\ge0}$ and off-diagonal $-k/2$. Let $\mathcal B$ be its upper left $2\times2$ block.
+\begin{itemize}
+\item $\det\mathcal B<0$: $a_0=kr_1-1<k^2/4-1\le0$ and $a_1=kr_2>0$.
+\item The Schur pivot $p_2=a_2-b^2a_0/\det\mathcal B$ is increasing in $a_0$, and $a_0>-1$, so $p_2\ge a_2-b^2/(a_1+b^2)=kr_3+r_2/(r_2+k/4)$. By \eqref{eq:ratio} with $\nu=2,3$ this is at least $c_2:=(32+10k^2)/(80+k^2)$.
+\item $p_3=a_3-b^2/p_2\ge2-(k^2/4)/c_2\ge\tfrac56$, because $s(80+s)/(4(32+10s))$ is increasing in $s=k^2\le4$, with value $\tfrac76$ at $s=4$.
+\item $p_4=a_4-b^2/p_3\ge3-\tfrac65=\tfrac95$, and $p_m=a_m-b^2/p_{m-1}\ge m-2\ge1$ for $m\ge5$, inductively.
+\end{itemize}
+The block factorisation of every truncation of $T^{(0)}-I$ has the block $\mathcal B$, with one negative and one positive eigenvalue, and positive pivots, so by Sylvester's law of inertia each truncation has exactly one negative eigenvalue. Finitely supported sequences form a form core, so $T^{(0)}-I$ has at most one negative eigenvalue. The eigenvalue $0$ of $T^{(0)}$, belonging to $\phi=1$, accounts for it, so all other eigenvalues of $T^{(0)}$ are at least $1$. With Step 3 this gives $\sigma_1(A)=1$. \qed
+
+\begin{remark}
+The zero-field case $\Var_\sigma(f)\le\tfrac14$ is stated by Ollivier \cite[end of Section 8]{Oll09}. Wasserstein Dobrushin arguments with von Mises-Fisher laws go back to Royer \cite{Roy86}, following Dobrushin \cite{Dob70}. The inequality $W_1(\mu_A,\mu_{A'})\le\tfrac14|A-A'|$ for all fields also appears in \cite{BB26}, whose proof shares the McShane extension, Green's formula and Cauchy-Schwarz on the ball and closes by negative Sobolev norms and Taylor positivity instead of Steps 2 to 4. The same pivot chain extends beyond $\rho=4$ with finer bounds; that is not needed here.
+\end{remark}
+
+\section{Computer checks}\label{app:checks}
+
+The folder \texttt{checks} is deposited with this note. Verdicts are printed from residuals. \texttt{note\_numbers.py}: exact windows in fractions; $m(\beta)$ in closed form against bisection; $G_\beta$ by walk sum against the Fourier integral and the tilt bound; $c_1(4\beta)^R\le G_\beta(Re_1)$ against the exact $d=2$ solution on 3960 cells; truncated $T^{(0)}$ for $k\le2$; the pivot bounds of Step 4; the trace normalisation of Remark \ref{rem:DF}; the $\mathbb Z_2$ comparison values; Theorem \ref{thm:lean} against the exact $d=2$ loop. \texttt{r04\_exact\_slab.py} computes the operator $\Phi$ exactly on small slabs, with $\|\Phi\|/(\sqrt2\sum G)\le0.7064$ on every cell. \texttt{r05\_corollaries\_and\_comparators.py} tests the exact $d=2$ torus and $N_t=1$ Polyakov correlators. \texttt{r06\_near\_threshold\_mc.py} is Monte Carlo on slabs up to $L=14$ near threshold; 135 of 138 cells have a nontrivial bound and none violates it, with a noise floor near $0.02$. \texttt{r02\_steklov\_galerkin.py} and \texttt{r03\_adversarial\_lipschitz.py} test Proposition \ref{prop:quarter}. \texttt{h\_ceiling.py} measures the ceilings of Section 4. These checks test statements; they do not replace the proofs, and adversarial gauge fields were sampled and were never optimised.
+
+\begin{thebibliography}{Lean26}\small
+\bibitem[ABF87]{ABF87} M. Aizenman, D. J. Barsky, R. Fern\'andez. The phase transition in a general class of Ising-type models is sharp. J. Stat. Phys. 47 (1987) 343-374.
+\bibitem[BB26]{BB26} D. Bhattacharjee, U. Bhattacharya. \emph{Mass gap of lattice Yang-Mills theory up to the Dobrushin ceiling}, and with J. M. Lockwood, T. Romanov, \emph{Mass gap of four-dimensional lattice Yang-Mills theory for every compact simple group}. Public record, github.com/creelie/4Y-M, Zenodo concept doi:10.5281/zenodo.23444338, first version 18 October 2026.
+\bibitem[Cha21]{Cha21} S. Chatterjee. A probabilistic mechanism for quark confinement. Comm. Math. Phys. 385 (2021) 1007-1039.
+\bibitem[CNS25b]{CNS25b} S. Cao, R. Nissim, S. Sheffield. Dynamical approach to area law for lattice Yang-Mills. arXiv:2509.04688.
+\bibitem[DF80]{DF80} B. Durhuus, J. Fr\"ohlich. A connection between $\nu$-dimensional Yang-Mills theory and $(\nu-1)$-dimensional, non-linear $\sigma$-models. Comm. Math. Phys. 75 (1980) 103-151.
+\bibitem[Fro79]{Fro79} J. Fr\"ohlich. Confinement in $\mathbb Z_n$ lattice gauge theories implies confinement in $\SU(n)$ lattice Higgs theories. Phys. Lett. B 83 (1979) 195-198.
+\bibitem[FXL18]{FXL18} A. M. Ferrenberg, J. Xu, D. P. Landau. Pushing the limits of Monte Carlo simulations for the three-dimensional Ising model. Phys. Rev. E 97 (2018) 043301.
+\bibitem[FSS76]{FSS76} J. Fr\"ohlich, B. Simon, T. Spencer. Infrared bounds, phase transitions and continuous symmetry breaking. Comm. Math. Phys. 50 (1976) 79-95.
+\bibitem[Eri26]{Eri26} L. Eriksson. A machine-checked volume-uniform Wilson-loop area law. Paper dated 2 July 2026, \texttt{paper/area-law} in github.com/lluiseriksson/THE-ERIKSSON-PROGRAMME.
+\bibitem[Lean26]{Lean26} B. G. Srivats. Lean 4 library \texttt{Confinement}, in github.com/bharathsrivats/fisher-lorentz-formalization, tag v2.1.0.
+\bibitem[LP81]{LP81} J. L. Lebowitz, C. E. Pfister. Surface tension and phase coexistence. Phys. Rev. Lett. 46 (1981) 1031-1033.
+\bibitem[Dob70]{Dob70} R. L. Dobrushin. Prescribing a system of random variables by conditional distributions. Theory Probab. Appl. 15 (1970) 458-486.
+\bibitem[Oll09]{Oll09} Y. Ollivier. Ricci curvature of Markov chains on metric spaces. J. Funct. Anal. 256 (2009) 810-864.
+\bibitem[Roy86]{Roy86} G. Royer. Study of Dobrushin's critical coupling in rotator models. Ann. Inst. H. Poincar\'e Phys. Th\'eor. 44 (1986) 29-38.
+\bibitem[Vil09]{Vil09} C. Villani. Optimal Transport: Old and New. Springer (2009).
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,263 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage[hidelinks]{hyperref}
+\usepackage{booktabs}
+\setlength{\parskip}{4pt}
+\renewcommand{\arraystretch}{1.2}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\artanh}{artanh}
+\newcommand{\Lg}[1]{\ln^{(#1)}}
+\input{numbers.tex}
+
+\title{\vspace{-1.5em}Three Laws for Stepwise Qubit Reset:\\
+Exact Dissipation, an Iterated Logarithm at Fixed Step Number,\\
+and the $\log^*$ Step Count}
+\author{Bharath G. Srivats\\
+\small Independent Researcher, Sacramento, California, USA\\
+\small ORCID 0009-0004-7889-6502}
+\date{}
+
+\begin{document}
+\sloppy
+\maketitle
+
+\begin{abstract}
+\noindent
+A two-level system is reset to error $\varepsilon$ by $N$ quenches of its energy gap, each followed by full equilibration with a bath at temperature $T$. We find how many steps a bounded dissipation requires: for every budget, the number is $\log^*(1/\varepsilon)$ up to an additive constant, and $\log^*(1/\varepsilon)+1$ steps keep the dissipation below \starBound{} $kT$ at every $\varepsilon$. At fixed $N$ the minimal dissipation diverges as $\tfrac12$ times the $N$-fold iterated logarithm of $1/\varepsilon$, with an explicit constant. For all $N$ and $\varepsilon$ it is at least $L^2/(2N)$, where the thermodynamic length $L=\arcsin(1-2\varepsilon)$ stays below $\pi/2$, and this is sharp as $N\to\infty$ at fixed $\varepsilon$, so the two limits do not commute. At $\varepsilon=10^{-6}$ the minimal dissipation is \fAone{} $kT$ for one step, \fAtwo{} $kT$ for two and \fAthree{} $kT$ for three. We write the three laws of thermodynamics for this protocol in the visibility $V=1-2p$, the factor $\gamma(V)=(1-V^2)^{-1/2}$ and the rapidity $\eta=\artanh V$, half the gap in units of $kT$. The Fisher information $I(V)=\gamma^2(V)$ is minus the Hessian of the entropy, and the entropy produced in a step is exactly $\ln(\gamma_2/\gamma_1)-V_1(\eta_2-\eta_1)$. It reduces to $\tfrac12\gamma^2(V)(\Delta V)^2$ for a small step and to $\ln\gamma(V)$ for a single-step reset, so no floor of the form $\tfrac12I(V)$ per event holds. The unattainability of the ground state appears in the gap, which grows as $kT\ln(1/\varepsilon)$, and in the step count, while the work stays bounded. The exact step formula and the bound $L^2/(2N)$ are machine-checked in Lean 4.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Landauer erasure; third law; thermodynamic length; step equilibration; Fisher information; qubit reset.
+
+\section{Scope}
+
+Landauer's bound \cite{landauer1961} says that resetting a bit costs at least $kT\ln2$ of work. Nernst's unattainability principle, in the form of Masanes and Oppenheim \cite{masanes2017}, says that reaching the ground state exactly needs diverging resources. Taranto et al.\ \cite{taranto2023} resolved the apparent tension: the Landauer cost can be reached, at the price of diverging time or control complexity. The question here is how the cost behaves in one explicit protocol, down to its constants.
+
+This note works out one simple protocol completely. A two-level system with ground energy $0$ and excited energy $\omega\ge0$ starts at $\omega=0$. Each of $N$ steps changes $\omega$ with the state frozen and then equilibrates the system fully with a bath at temperature $T$. This is the step-equilibration picture of Nulton et al.\ \cite{nulton1985}, and the discrete quantum version of Anders and Giovannetti \cite{anders2013}. We set $k=1$ below and restore it in statements.
+
+\textbf{What is known and what is not.} The exact form \eqref{eq:exact} is the Bregman form of the Bernoulli relative entropy, written in $\gamma$ and $\eta$, and the one-step cost is its special case. The limit $L^2/(2N)$ is classical for step equilibration; see Ansbacher et al.\ \cite{ansbacher2026} and references there. The thermodynamic length $\arcsin V$ of the qubit is in Taranto et al.\ \cite{taranto2025}, Abiuso et al.\ \cite{abiuso2020} and Scandi et al.\ \cite{scandi2022}. The stationarity condition, in Lambert-function form, is in Pavlichin and Weissman \cite{pavlichin2016} and \cite{ansbacher2026}, Eq.~(5). An iterated logarithm in a cooling cost was found by Allahverdyan et al.\ \cite{allahverdyan2011}, Appendix~B, in a different setting: one global unitary on a reservoir with a designed self-similar spectrum, as a function of the largest gap, by an ansatz without a matching lower bound. We did not find the following, and a negative search is no proof of absence: the minimum over all schedules at fixed $N$, with its constant for every $N$, within step equilibration (Theorem~\ref{thm:iterated}); the $\log^*$ step count, with its upper and lower bounds (Theorem~\ref{thm:star}); and the bound $f_N\ge L^2/(2N)$ for all $N$ and $\varepsilon$ (Theorem~\ref{thm:length}), which extends to all $N$ the leading large-$N$ bound of \cite{abiuso2020}; a different bound for $k$-step processes is in Reeb and Wolf \cite{reeb2014}. We make no claim of priority.
+
+The symbols $\gamma$ and $\eta$ follow \cite{srivats2026}, where the same functions appear in the conformal relation between the Bures and Beltrami-Klein metrics on the Bloch ball. They are notation for a function of a probability. No relativistic content is claimed.
+
+\section{Coordinates}
+
+Let $p$ be the excited population, $V=1-2p$ the visibility and $\varepsilon$ the final value of $p$. At equilibrium with gap $\omega$,
+\begin{equation}
+V=\tanh\frac{\omega}{2T},\qquad \eta:=\artanh V=\frac{\omega}{2T}=\frac12\ln\frac{1-p}{p}.
+\label{eq:eta}
+\end{equation}
+Put $\gamma(V)=(1-V^2)^{-1/2}=\cosh\eta$. With $S(V)=-p\ln p-(1-p)\ln(1-p)$,
+\begin{equation}
+\frac{dS}{dV}=-\eta,\qquad -\frac{d^2S}{dV^2}=\frac{1}{1-V^2}=\gamma^2(V)=I(V),
+\label{eq:hessian}
+\end{equation}
+where $I(V)$ is the Bernoulli Fisher information in $V$. So the Fisher information is the Ruppeiner metric of the thermal line \cite{ruppeiner1995}, in the identity of \cite{srivats2026}, and the thermodynamic length of Salamon and Berry \cite{salamon1983} and Crooks \cite{crooks2007} from $V=0$ to $V$ is
+\begin{equation}
+L(V)=\int_0^V\gamma(u)\,du=\arcsin V<\frac\pi2 .
+\label{eq:length}
+\end{equation}
+Put $\phi=\arcsin V=\mathrm{gd}(\eta)$, the Gudermannian bridge of \cite{srivats2026ejpam}. The radial Bures distance on the Bloch ball is $\phi/2$ and the radial Beltrami-Klein distance is $\eta$ \cite{srivats2026}, so the two standard geometries on the ball separate the bounded quantity from the divergent one:
+\begin{equation}
+\phi\Big|_{V=1-2\varepsilon}\xrightarrow[\varepsilon\to0]{}\frac\pi2,\qquad
+\eta\Big|_{V=1-2\varepsilon}=\frac12\ln\frac{1-\varepsilon}{\varepsilon}\xrightarrow[\varepsilon\to0]{}\infty .
+\label{eq:split}
+\end{equation}
+By \eqref{eq:eta} the second quantity is half the required gap in units of $kT$. That relation is the Boltzmann factor, and we claim nothing new for it. Halving $\varepsilon$ adds $\tfrac12\ln2$ to $\eta$ in the limit of small $\varepsilon$. The heat capacity of the two-level system (the Schottky anomaly) is, in units of $k$,
+\begin{equation}
+C=\frac{dS}{d\ln T}=\frac{\mathrm{Var}(E)}{T^2}=\mathrm{Var}(-\ln\rho)=\frac{\eta^2}{\gamma^2},
+\label{eq:capacity}
+\end{equation}
+which peaks at $\eta\tanh\eta=1$ with value $0.439$ and vanishes as $V\to1$, where $S\to0$ as well; this is the content of Nernst's heat theorem for this system. The variance of the modular Hamiltonian $K=-\ln\rho$ in its own state, whose vanishing at pure states is the third-law analogue of the modular speed limit \cite{srivats2026osid}, is therefore the heat capacity. This too is textbook content in new coordinates.
+
+\section{First law}
+
+Let $V_0=0,V_1,\dots,V_N$ be the schedule of equilibrium visibilities and $\omega_i=2T\eta_i$. The quench from $\omega_i$ to $\omega_{i+1}$ at frozen $p_i$ costs work $W_i=(\omega_{i+1}-\omega_i)p_i$, and the equilibration at $\omega_{i+1}$ absorbs heat $Q_i=\omega_{i+1}(p_{i+1}-p_i)$. Energy balance is the identity $\sum_i(W_i+Q_i)=\omega_Np_N$. It holds by telescoping, and it is all the first law says here. It sets the accounting for what follows. Lowering the gap back to $0$ at the end is one further quench, with the bath decoupled, beyond the $N$ steps counted.
+
+\section{Second law}
+
+\begin{proposition}[Exact entropy production]\label{prop:exact}
+The entropy produced in the step from equilibrium at $V_1$ to equilibrium at $V_2$, system and bath together, is the relative entropy
+\begin{equation}
+\Sigma(V_1,V_2)=D(p_1\Vert p_2)=\ln\frac{\gamma(V_2)}{\gamma(V_1)}-V_1\bigl(\eta_2-\eta_1\bigr)\ge0 .
+\label{eq:exact}
+\end{equation}
+For the raising stage, $W-\Delta F=T\sum_i\Sigma(V_i,V_{i+1})$. After the gap is lowered back to $0$ at frozen state the net work is
+\begin{equation}
+W_{\mathrm{net}}=T\bigl[\ln2-S(\varepsilon)\bigr]+T\sum_{i=0}^{N-1}\Sigma(V_i,V_{i+1}),
+\label{eq:landauer}
+\end{equation}
+that is, the Landauer cost at error $\varepsilon$ plus the dissipation.
+\end{proposition}
+
+\begin{proof}
+With $x=2\eta$ and $p=1/(1+e^{x})$, direct expansion gives $D(p_1\Vert p_2)=p_1(x_2-x_1)+\ln\bigl((1+e^{-x_2})/(1+e^{-x_1})\bigr)$. Since $1+e^{-2\eta}=2e^{-\eta}\cosh\eta$ and $p_1=(1-V_1)/2$, this equals $(1-V_1)(\eta_2-\eta_1)-(\eta_2-\eta_1)+\ln(\cosh\eta_2/\cosh\eta_1)$, which is \eqref{eq:exact}. The rest follows by summing $W_i$ and $Q_i$ of the previous section, with free energy $F=-T\ln(1+e^{-\omega/T})$ and the final lowering returning $\omega_N\varepsilon$. Both statements were also checked numerically from $W_i$ and $Q_i$ alone, to 40 digits.
+\end{proof}
+
+Two cases of \eqref{eq:exact} deserve display:
+\begin{align}
+\Sigma(V,V+\Delta V)&=\tfrac12\gamma^2(V)\,(\Delta V)^2+O\bigl((\Delta V)^3\bigr), \label{eq:small}\\
+\Sigma(0,V)&=\ln\gamma(V)=-\tfrac12\ln\bigl(4\varepsilon(1-\varepsilon)\bigr)=\tfrac12\ln\frac1\varepsilon-\ln2+O(\varepsilon). \label{eq:onestep}
+\end{align}
+In \eqref{eq:small} the factor $\tfrac12\gamma^2$ appears as a coefficient: entropy production per step is quadratic in the step, with the Fisher information as its coefficient. Equation \eqref{eq:onestep} says that a one-step reset, an immediate jump of the gap to its final value, dissipates exactly $kT\ln\gamma(V)$.
+
+\begin{proposition}[A quench as a boost]\label{prop:boost}
+A quench that adds rapidity $\artanh\xi$ acts on the visibility by Einstein addition, $V\mapsto V\oplus\xi=(V+\xi)/(1+V\xi)$, and the entropy produced is
+\begin{equation}
+\Sigma(V,V\oplus\xi)=\ln\gamma(\xi)+\ln(1+V\xi)-V\artanh\xi .
+\label{eq:boost}
+\end{equation}
+To second order this is $\tfrac12\xi^2/\gamma^2(V)$, so equal gap increments dissipate less as $V\to1$.
+\end{proposition}
+
+\begin{proof}
+Rapidities add under $\oplus$, and $\gamma(V\oplus\xi)=\gamma(V)\gamma(\xi)(1+V\xi)$, the covariance $I(V\oplus\xi)=\gamma^2(\xi)(1+V\xi)^2I(V)$ of \cite{srivats2026algebra}. Substituting in \eqref{eq:exact} gives \eqref{eq:boost}. Its second-order form follows from \eqref{eq:small} with $\Delta V=\xi/\gamma^2(V)+O(\xi^2)$.
+\end{proof}
+
+\begin{remark}[No floor per unit of Fisher information]\label{rem:floor}
+A bound of the form $\Sigma\ge\tfrac12I(V)$ per event, equivalently a rate $\dot\sigma\ge\tfrac\nu2\gamma^2(V)$, cannot hold. In this model $\Sigma(0,V)=\ln\gamma<\tfrac12\gamma^2$ for all $V$, and the entropy produced in reaching any fixed $V$ tends to $0$ as $N\to\infty$ by Theorem~\ref{thm:length}. The state-space equality $\sigma=\tfrac12g_F$ that would suggest such a floor fails on dimensions, since $\sigma$ has units of inverse time and $g_F$ of inverse time squared. It also fails on the Ornstein-Uhlenbeck process: for a Gaussian with mean $m(t)$ and variance $v(t)=s(t)^2$, $\sigma/(\tfrac12g_F)=2(v/D)(\dot m^2+\dot s^2)/(\dot m^2+2\dot s^2)$, which lies between $v/D$ and $2v/D$, where $D$ is the diffusion constant. What Ito's theorem gives is an equality with the Fisher metric of the path measure in an interpolation parameter \cite{ito2024}, whose two-level discrete analogue is \eqref{eq:small}. The floor appears in earlier preprints of the present author, and it is withdrawn here.
+\end{remark}
+
+\begin{proposition}[Unique optimal schedule]\label{prop:schedule}
+Let $f_N(\varepsilon)$ be the infimum of $\sum_{i=0}^{N-1}D(p_i\Vert p_{i+1})$ over $p_0=\tfrac12$, $p_N=\varepsilon\in(0,\tfrac12)$, $p_i\in(0,1)$. The infimum is attained at a unique, strictly decreasing schedule, characterized by
+\begin{equation}
+\eta_{i+1}-\eta_i=\gamma^2(V_i)\,(V_i-V_{i-1}),\qquad 1\le i\le N-1,
+\label{eq:recursion}
+\end{equation}
+for every $N$. The function $f_N$ is decreasing in $\varepsilon$ and in $N$.
+\end{proposition}
+
+\begin{proof}
+With $x=\ln((1-p)/p)$, the three-point identity
+\[
+D(a\Vert c)=D(a\Vert b)+D(b\Vert c)+(a-b)(x_c-x_b)
+\]
+holds for all $a,b,c$. If $b$ lies strictly between $a$ and $c$, the last term is positive, so inserting $b$ lowers the sum. If $b$ lies outside, the last term is negative, so removing $b$ lowers the sum. Removing such a $b$ and adding a null step keeps the number of steps, so a minimizer exists in the compact set of monotone schedules, and it is strictly monotone with interior points. Uniqueness also follows from joint strict convexity of the relative entropy \cite{ansbacher2026}; we give the elementary argument below because it yields the forward recursion. Setting $\partial_b[D(a\Vert b)+D(b\Vert c)]=(b-a)/(b(1-b))+x_c-x_b$ to zero gives $x_{i+1}-x_i=(p_{i-1}-p_i)/(p_i(1-p_i))$, which is \eqref{eq:recursion}. Write this as $x_{i+1}=x_i+G(x_{i-1},x_i)$ with $G(a,b)=(e^b-e^a)(1+e^{-b})/(1+e^a)$. Here $\partial_bG=(e^b+e^{a-b})/(1+e^a)>0$ and $\partial_aG=-e^a(1+e^{-b})(1+e^b)/(1+e^a)^2<0$, and $\partial_bG\ge|\partial_aG|$ is equivalent to
+\[
+(e^b+e^{a-b})(1+e^a)-e^a(2+e^b+e^{-b})=e^{-b}(e^b-e^a)^2\ge0 .
+\]
+Let $y_i=\partial x_i/\partial x_1$, so $y_0=0$ and $y_1=1$. Then $y_{i+1}=(1+\partial_bG)y_i-|\partial_aG|y_{i-1}\ge y_i$ whenever $y_i\ge y_{i-1}\ge0$, so $x_N$ is strictly increasing in $x_1$. Therefore the stationary schedule with a given endpoint is unique. Monotonicity in $N$ follows from inserting a null step. For monotonicity in $\varepsilon$, replace each $p_i$ by $\max(p_i,\varepsilon')$ with $\varepsilon'>\varepsilon$; no step grows, because $D(p\Vert q)$ increases as $q$ moves away from $p$.
+\end{proof}
+
+The stationarity condition itself is in \cite{pavlichin2016,ansbacher2026}; the form \eqref{eq:recursion} shows that $\gamma^2$ is its exact coefficient at every $N$. Its continuum limit is $d\eta=\gamma^2dV$, the change of variable between rapidity and visibility.
+
+\section{Third law}
+
+Write $\ln^{(k)}$ for the $k$-fold iterated logarithm and $h(p)$ for the binary entropy in nats. Let $E_0=1$, $E_{m+1}=e^{E_m}$, and let $\log^*y$ be the least $m$ with $y\le E_m$, the number of applications of $\ln$ that bring $y$ to at most $1$.
+
+\begin{theorem}[Fixed number of steps]\label{thm:iterated}
+As $\varepsilon\to0$ at fixed $N$,
+\begin{equation}
+f_1(\varepsilon)=\tfrac12\ln\frac1\varepsilon-\ln2+O(\varepsilon),\qquad
+f_N(\varepsilon)=\tfrac12\Lg{N}\frac1\varepsilon+\tfrac12(1-\ln2)+o(1)\quad(N\ge2).
+\label{eq:iterated}
+\end{equation}
+Consequently a reset to $\varepsilon\to0$ in a fixed number of steps has unbounded dissipation, for every $N$.
+\end{theorem}
+
+\begin{proof}
+Let $\Lambda=\ln(1/\varepsilon)$. For $\varepsilon\le\delta\le\tfrac12$,
+\begin{equation}
+D(\delta\Vert\varepsilon)=\delta\Lambda+(1-\delta)\ln\frac{1}{1-\varepsilon}-h(\delta),\quad\text{so}\quad
+\delta\Lambda-h(\delta)\le D(\delta\Vert\varepsilon)\le\delta\Lambda-h(\delta)+2\varepsilon .
+\label{eq:sandwich}
+\end{equation}
+By Proposition~\ref{prop:schedule}, $f_N(\varepsilon)=\min_{\delta}[f_{N-1}(\delta)+D(\delta\Vert\varepsilon)]$. The case $N=1$ is \eqref{eq:onestep}.
+
+\emph{Case $N=2$.} Here $f_1(\delta)=-\ln2-\tfrac12\ln\delta-\tfrac12\ln(1-\delta)$. The choice $\delta=1/(2\Lambda)$ in \eqref{eq:sandwich} gives the upper bound $\tfrac12\ln\Lambda+\tfrac12(1-\ln2)+o(1)$. For the lower bound take $\delta_1=\ln\Lambda/\Lambda$. If $\delta\le\delta_1$, then $-\tfrac12\ln(1-\delta)\ge0$ and $h(\delta)\le h(\delta_1)=o(1)$, and $-\tfrac12\ln\delta+\delta\Lambda$ is minimized at $\delta=1/(2\Lambda)$, which gives the same value up to $o(1)$. If $\delta>\delta_1$, then \eqref{eq:sandwich} and $f_1\ge0$ give at least $\ln\Lambda-\ln2$, which is larger for large $\Lambda$.
+
+\emph{Induction, $N\ge3$.} For the upper bound take $\delta=1/(\Lambda\ln\Lambda)$. Then $\delta\Lambda\to0$, $h(\delta)\to0$, and $\Lg{N-1}(\Lambda\ln\Lambda)=\Lg{N-1}\Lambda+o(1)$ because $N-1\ge2$. For the lower bound put $\delta_2=\ln\Lambda/\Lambda$. If $\delta\ge\delta_2$, the total is at least $\ln\Lambda-\ln2$, which exceeds the claimed value because $\Lg{N}(1/\varepsilon)=\Lg{N-1}\Lambda\le\ln\ln\Lambda$. If $\delta<\delta_2$, then $f_{N-1}(\delta)\ge f_{N-1}(\delta_2)$ by monotonicity, $\delta\Lambda-h(\delta)\ge-h(\delta_2)=-o(1)$, and $\Lg{N-1}(\Lambda/\ln\Lambda)=\Lg{N-1}\Lambda+o(1)$. In both bounds $\Lg{N-1}\Lambda=\Lg{N}(1/\varepsilon)$ and the constant is inherited from $N-1$, with the $2\varepsilon$ of \eqref{eq:sandwich} absorbed in $o(1)$.
+\end{proof}
+
+\begin{theorem}[Many steps, and a bound for all $N$]\label{thm:length}
+Let $L=\arcsin(1-2\varepsilon)$. For all $N$ and $\varepsilon$,
+\begin{equation}
+f_N(\varepsilon)\ge\frac{L^2}{2N},
+\label{eq:global}
+\end{equation}
+and at fixed $\varepsilon$,
+\begin{equation}
+\lim_{N\to\infty}Nf_N(\varepsilon)=\frac{L^2}{2},\qquad L<\frac\pi2 ,
+\label{eq:limit}
+\end{equation}
+attained to leading order by the schedule $V_i=\sin(iL/N)$, that is $\omega_i=2T\artanh\sin(iL/N)$.
+\end{theorem}
+
+\begin{proof}
+Let $0\le V_1\le V_2$ and $\phi=\arcsin V$, so $d\phi=\operatorname{sech}\eta\,d\eta$. From \eqref{eq:exact}, $D=\int_{\eta_1}^{\eta_2}(\tanh s-\tanh\eta_1)\,ds$. Both $D$ and $\tfrac12(\phi_2-\phi_1)^2$ vanish at $\eta_2=\eta_1$, and their derivatives in $\eta_2$ are $\int_{\eta_1}^{\eta_2}\operatorname{sech}^2s\,ds$ and $\operatorname{sech}\eta_2\int_{\eta_1}^{\eta_2}\operatorname{sech}s\,ds$. The first is the larger, since $\operatorname{sech}s\ge\operatorname{sech}\eta_2$ on the interval. Hence $D\ge\tfrac12(\Delta\phi)^2$ for every outward step. Optimal schedules are monotone by Proposition~\ref{prop:schedule}, and Cauchy-Schwarz with $\sum\Delta\phi_i=L$ gives \eqref{eq:global}. For \eqref{eq:limit}, $D=\tfrac12(\Delta\phi)^2(1+O(\Delta\phi))$ uniformly on $\phi\in[0,L]$ by \eqref{eq:small}, so the equal-$\Delta\phi$ schedule gives the matching upper bound.
+\end{proof}
+
+\begin{remark}
+The inequality $D\ge\tfrac12(\Delta\phi)^2$ fails for inward steps, so the monotonicity of Proposition~\ref{prop:schedule} is used. The schedule $V_i=\sin(iL/N)$ is optimal only as $N\to\infty$ at fixed $\varepsilon$. At fixed $N$ its last step starts from the population $\sin^2(\pi/4N)$ in the limit, so its cost grows as $\sin^2(\pi/4N)\ln(1/\varepsilon)$, far above the iterated logarithm of the true optimum.
+\end{remark}
+
+\begin{theorem}[The steps needed for a fixed budget]\label{thm:star}
+For every $N$, $\lim_{\varepsilon\to0}f_N(\varepsilon)=\infty$, and for every $\varepsilon$, $\lim_{N\to\infty}f_N(\varepsilon)=0$, so the limits do not commute. Let $N_B(\varepsilon)=\min\{N:f_N(\varepsilon)\le B\}$. For every $B>0$,
+\begin{equation}
+N_B(\varepsilon)=\log^*(1/\varepsilon)+O_B(1).
+\label{eq:star}
+\end{equation}
+Explicitly, for every $\varepsilon\in(0,\tfrac12)$, $f_N(\varepsilon)<\starBound$ whenever $N\ge\log^*(1/\varepsilon)+1$, and $N_1(\varepsilon)\ge\log^*(1/\varepsilon)-2$.
+\end{theorem}
+
+\begin{proof}
+The limits are Theorems~\ref{thm:iterated} and~\ref{thm:length}. Put $\lambda=\ln(1/p)$ and $\Lambda=\ln(1/\varepsilon)$.
+
+\emph{Upper bound.} If $\varepsilon>\tfrac1{10}$ then $\log^*(1/\varepsilon)\ge1$, and $f_2(\varepsilon)\le f_2(\tfrac1{10})<\starBound$. If $\Lambda\le8$ and $\varepsilon\le\tfrac1{10}$ then $\log^*(1/\varepsilon)\ge2$, and $f_3(\varepsilon)\le f_3(e^{-8})<\starBound$. If $\Lambda>8$, the map $\lambda\mapsto2\ln\lambda$ lowers $\lambda$ and has no fixed point, so the schedule $\lambda_J=\Lambda$, $\lambda_j=2\ln\lambda_{j+1}$ reaches a first value $\lambda_0\le8$. By \eqref{eq:sandwich}, $D(p_j\Vert p_{j+1})\le e^{-\lambda_j}\lambda_{j+1}+2e^{-\lambda_{j+1}}=1/\lambda_{j+1}+2e^{-\lambda_{j+1}}$. Going upward, $\lambda_1>8$ and $\lambda_{j+1}=e^{\lambda_j/2}$, so the sum over $j$ is at most its value along $8,e^{4},e^{e^4/2},\dots$, which is below $0.15$. Three optimal steps carry $p$ from $\tfrac12$ to $e^{-\lambda_0}$ at cost at most $f_3(e^{-8})$, computed in the deposited script, for a total below $\starBound$. For the count, let $s_0=8$, $s_{k+1}=e^{s_k/2}$. Then $s_k/2-\ln2\ge E_{k+1}$ by induction from $k=0$, since $4-\ln2>e$ and each step preserves the slack, so $s_k\ge E_{k+1}$, whence $J\le\log^*(\Lambda)-1$ and $J+3\le\log^*(1/\varepsilon)+1$. For a smaller budget $B$, descend only until $\lambda\le Y(B)$, so that the tail is below $B/2$, and use $m(B)$ optimal steps for the head, which is possible by Theorem~\ref{thm:length}.
+
+\emph{Lower bound.} Let a schedule have total dissipation at most $B$, with $\lambda_0=\ln2$ and $\lambda_N=\Lambda$. By \eqref{eq:sandwich}, $e^{-\lambda_j}\lambda_{j+1}-\ln2\le D(p_j\Vert p_{j+1})\le B$, so $\lambda_{j+1}\le ce^{\lambda_j}$ with $c=B+\ln2$. If $c\le1$ then $\lambda_j\le E_j$. If $c>1$, take $k$ with $E_k\ge\ln2+2\ln c$ and $E_{k+1}(1-1/c)\ge2\ln c$. Then $\lambda_j+2\ln c\le E_{k+j}$ for all $j$ by induction:
+\[
+\lambda_{j+1}+2\ln c\le e^{\lambda_j+\ln c}+2\ln c\le e^{E_{k+j}-\ln c}+2\ln c=\frac{E_{k+j+1}}{c}+2\ln c\le E_{k+j+1}.
+\]
+Hence $\Lambda\le E_{k+N}$, that is $N\ge\log^*(\Lambda)-k=\log^*(1/\varepsilon)-1-k$. For $B=1$, $k=1$ works, which gives the stated bound.
+\end{proof}
+
+The divergence sits in the first step. At $N=2$ the last step tends to $\tfrac12$, and at $N\ge3$ it tends to $0$. This matches the mechanism of \cite{ansbacher2026}, Eq.~(15), whose $N$ counts intermediates: with initial excited weight $w$, minimizing $w\ln(1/\delta)+\delta\Lambda$ gives a last step that tends to $w$, here $w=\tfrac12$, and there $1$ as the separation grows. Tables~\ref{tab:fN} and~\ref{tab:extreme} give the values, computed by shooting on \eqref{eq:recursion} and checked against an independent grid search. Theorem~\ref{thm:iterated} is an asymptotic statement with very slow convergence for $N\ge3$. For $N=2$ the deviation from the constant is below $10^{-5}$ at $\ln(1/\varepsilon)=10^{6}$. For $N=3$ it is $3\times10^{-4}$ at $\ln(1/\varepsilon)=10^{384}$, so the formula should not be used to estimate values at physical $\varepsilon$ for $N\ge3$; the tables should.
+
+\input{table_fN.tex}
+
+\paragraph{Reading.} In this model the third law has two components, and neither is the work. The gap must reach $T\ln((1-\varepsilon)/\varepsilon)$ by \eqref{eq:eta}, and the step count must grow, by Theorem~\ref{thm:star}. The work needed stays within $T\ln2$ plus any fixed margin once $N$ is large. This is a worked instance of the conclusion of Taranto et al.\ \cite{taranto2023} that energy can stay at the Landauer value when control grows. The rate of growth is what is explicit here: at any fixed budget the control grows as $\log^*(1/\varepsilon)$ in steps, and as $\ln(1/\varepsilon)$ in gap. The minimum in Theorem~\ref{thm:iterated} is over step-equilibration schedules and says nothing about protocols outside that class, such as the global unitaries of \cite{allahverdyan2011}. Time is not modelled. Each step assumes full equilibration, and a real bath may equilibrate slowly at a large gap, which is where the density-of-states mechanism of Masanes and Oppenheim \cite{masanes2017} and the time-cost-error trade-off of Van Vu and Saito \cite{vanvu2025} would enter.
+
+\section{Test}
+
+The predictions are standard thermodynamics evaluated in closed form, so an experiment tests the protocol and its implementation and tests no new physics. They are nonetheless sharp. In a two-level system with a tunable nondegenerate gap and fast equilibration between steps, the dissipated work for a reset to error $\varepsilon$ should equal $kT\ln\gamma(1-2\varepsilon)$ in one step, and the values of Table~\ref{tab:fN} on the schedule of \eqref{eq:recursion} for $N=2,3$. A deviation signals incomplete equilibration or a quench of finite rate. In the spin-degenerate quantum dot of Scandi et al.\ \cite{scandi2022}, population $\tfrac12$ sits at gap $kT\ln2$, so the gap formulas shift by that offset, while the statements about populations should carry over.
+
+\section{Limits}
+
+The state is diagonal throughout, so no coherence is generated and no quantum advantage or penalty is examined. Equilibration is complete and the bath ideal. All statements concern averages; single-shot behaviour, treated by Browne et al.\ \cite{browne2014}, is outside this note. The results are specific to two levels. Theorem~\ref{thm:iterated} needs $\varepsilon$ far below experimental reach to display its constant for $N\ge3$. Everything here is elementary.
+
+\paragraph{Machine check and reproducibility.} Equations \eqref{eq:exact}, \eqref{eq:onestep} and \eqref{eq:boost}, the three-point identity, the energy balance, the inequality $D\ge\tfrac12(\Delta\phi)^2$ and the bound \eqref{eq:global} for increasing schedules, in the rapidity form, are proved in Lean 4 over Mathlib, in \texttt{FisherLorentz/StepEquilibration.lean} at tag \texttt{v2.1.0} of \url{https://github.com/bharathsrivats/fisher-lorentz-formalization}, as \texttt{relEntropyV\_eq}, \texttt{relEntropyV\_zero}, \texttt{relEntropyV\_einsteinAdd}, \texttt{klBern\_three\_point}, \texttt{first\_law}, \texttt{stepEntropy\_ge} and \texttt{sum\_stepEntropy\_ge}, using only the standard axioms. Theorems~\ref{thm:iterated} and~\ref{thm:star} and the uniqueness in Proposition~\ref{prop:schedule} are proved by hand and checked numerically. The script \texttt{three\_laws\_numbers.py} and its log, deposited with this note, compute every identity and table entry by at least two routes and print verdicts from residuals.
+
+\begin{thebibliography}{99}
+\bibitem{landauer1961} R. Landauer, Irreversibility and heat generation in the computing process, IBM J. Res. Dev. 5, 183 (1961).
+\bibitem{masanes2017} L. Masanes, J. Oppenheim, A general derivation and quantification of the third law of thermodynamics, Nat. Commun. 8, 14538 (2017).
+\bibitem{taranto2023} P. Taranto et al., Landauer versus Nernst: what is the true cost of cooling a quantum system?, PRX Quantum 4, 010332 (2023).
+\bibitem{nulton1985} J. Nulton, P. Salamon, B. Andresen, Q. Anmin, Quasistatic processes as step equilibrations, J. Chem. Phys. 83, 334 (1985).
+\bibitem{anders2013} J. Anders, V. Giovannetti, Thermodynamics of discrete quantum processes, New J. Phys. 15, 033022 (2013).
+\bibitem{allahverdyan2011} A. E. Allahverdyan, K. V. Hovhannisyan, D. Janzing, G. Mahler, Thermodynamic limits of dynamic cooling, Phys. Rev. E 84, 041109 (2011), arXiv:1107.1044.
+\bibitem{taranto2025} P. Taranto et al., Efficiently cooling quantum systems with finite resources: insights from thermodynamic geometry, Phys. Rev. Lett. 134, 070401 (2025).
+\bibitem{abiuso2020} P. Abiuso, H. J. D. Miller, M. Perarnau-Llobet, M. Scandi, Geometric optimisation of quantum thermodynamic processes, Entropy 22, 1076 (2020).
+\bibitem{scandi2022} M. Scandi et al., Minimally dissipative information erasure in a quantum dot via thermodynamic length, Phys. Rev. Lett. 129, 270601 (2022).
+\bibitem{pavlichin2016} D. S. Pavlichin, T. Weissman, Chained Kullback-Leibler divergences, Proc. IEEE ISIT 2016, 580-584, doi:10.1109/ISIT.2016.7541365.
+\bibitem{ansbacher2026} B. Ansbacher, H. Hartle, A. Yadav, J. Korbel, D. H. Wolpert, Finite relaxation protocols with minimal dissipation, arXiv:2608.25207 (2026).
+\bibitem{srivats2026} B. G. Srivats, Fisher information as the squared Lorentz factor: conformal equivalence of the Bures and Beltrami-Klein metrics on the qubit Bloch ball, Quantum Rep. 8(3), 68 (2026), doi:10.3390/quantum8030068.
+\bibitem{srivats2026ejpam} B. G. Srivats, Three Fisher-Rao identities on the binary statistical manifold, Eur. J. Pure Appl. Math. 19(2), 7819 (2026).
+\bibitem{srivats2026osid} B. G. Srivats, A modular speed limit on the qubit, Zenodo, doi:10.5281/zenodo.20287850 (2026).
+\bibitem{srivats2026algebra} B. G. Srivats, The algebra of the qubit: fourteen theorems on $I(V)=\gamma^2(V)$, Zenodo, doi:10.5281/zenodo.19653530 (2026), theorem T11.
+\bibitem{ito2024} S. Ito, Geometric thermodynamics for the Fokker-Planck equation: stochastic thermodynamic links between information geometry and optimal transport, Inf. Geom. 7 (Suppl. 1), 441 (2024), arXiv:2209.00527, Theorem 6.
+\bibitem{ruppeiner1995} G. Ruppeiner, Riemannian geometry in thermodynamic fluctuation theory, Rev. Mod. Phys. 67, 605 (1995).
+\bibitem{salamon1983} P. Salamon, R. S. Berry, Thermodynamic length and dissipated availability, Phys. Rev. Lett. 51, 1127 (1983).
+\bibitem{crooks2007} G. E. Crooks, Measuring thermodynamic length, Phys. Rev. Lett. 99, 100602 (2007).
+\bibitem{vanvu2025} T. Van Vu, K. Saito, Time-cost-error trade-off relation in thermodynamics: the third law and beyond, Phys. Rev. X 15, 041029 (2025).
+\bibitem{reeb2014} D. Reeb, M. M. Wolf, An improved Landauer principle with finite-size corrections, New J. Phys. 16, 103011 (2014).
+\bibitem{browne2014} C. Browne, A. J. P. Garner, O. C. O. Dahlsten, V. Vedral, Guaranteed energy-efficient bit reset in finite time, Phys. Rev. Lett. 113, 100603 (2014).
+\end{thebibliography}
+
+\end{document}

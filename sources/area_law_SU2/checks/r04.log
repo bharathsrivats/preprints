@@ -1,0 +1,37 @@
+== S1: 2 sites double bond, d=2, L=2
+ beta_W=0.05 exact trivial norm=0.024990 (closed form I2/I1(2J)=0.024990) adversarial=0.023601  bound sqrt2 SumG=0.035377 ratio=0.7064 bites=True
+ beta_W=0.1  exact trivial norm=0.049917 (closed form I2/I1(2J)=0.049917) adversarial=0.047787  bound sqrt2 SumG=0.070888 ratio=0.7042 bites=True
+ beta_W=0.2  exact trivial norm=0.099340 (closed form I2/I1(2J)=0.099340) adversarial=0.093620  bound sqrt2 SumG=0.142850 ratio=0.6954 bites=True
+ beta_W=0.3  exact trivial norm=0.147799 (closed form I2/I1(2J)=0.147799) adversarial=0.141490  bound sqrt2 SumG=0.217015 ratio=0.6811 bites=True
+ beta_W=0.4  exact trivial norm=0.194871 (closed form I2/I1(2J)=0.194871) adversarial=0.188527  bound sqrt2 SumG=0.294628 ratio=0.6614 bites=True
+ beta_W=0.6  exact trivial norm=0.283478 (closed form I2/I1(2J)=0.283478) adversarial=0.264225  bound sqrt2 SumG=0.466224 ratio=0.6080 bites=True
+ beta_W=0.8  exact trivial norm=0.363167 (closed form I2/I1(2J)=0.363167) adversarial=0.343317  bound sqrt2 SumG=0.673435 ratio=0.5393 bites=True
+ beta_W=1.0  exact trivial norm=0.433127 (closed form I2/I1(2J)=0.433127) adversarial=0.408324  bound sqrt2 SumG=0.942809 ratio=0.4594 bites=True
+ beta_W=1.4  exact trivial norm=0.545099 (closed form I2/I1(2J)=0.545099) adversarial=0.525734  bound sqrt2 SumG=1.941077 ratio=0.2808 bites=False
+ beta_W=1.8  exact trivial norm=0.626252 (closed form I2/I1(2J)=0.626252) adversarial=0.605290  bound sqrt2 SumG=6.698906 ratio=0.0935 bites=False
+== S2: 3-site ring, d=2, L=3, frustrated holonomies and both signs of beta
+ beta_W=0.1  sign=+1 trivial=0.025613 adversarial=0.025511 bound=0.036308 ratio=0.7054 bites=True
+ beta_W=0.1  sign=-1 trivial=0.024366 adversarial=0.025365 bound=0.036308 ratio=0.6986 bites=True
+ beta_W=0.3  sign=+1 trivial=0.080235 adversarial=0.077446 bound=0.116078 ratio=0.6912 bites=True
+ beta_W=0.3  sign=-1 trivial=0.069193 adversarial=0.076394 bound=0.116078 ratio=0.6581 bites=True
+ beta_W=0.6  sign=+1 trivial=0.168521 adversarial=0.158474 bound=0.263518 ratio=0.6395 bites=True
+ beta_W=0.6  sign=-1 trivial=0.126723 adversarial=0.164585 bound=0.263518 ratio=0.6246 bites=True
+ beta_W=1.0  sign=+1 trivial=0.289623 adversarial=0.282536 bound=0.565685 ratio=0.5120 bites=True
+ beta_W=1.0  sign=-1 trivial=0.187131 adversarial=0.263003 bound=0.565685 ratio=0.4649 bites=True
+ beta_W=1.5  sign=+1 trivial=0.427643 adversarial=0.406134 bound=1.542778 ratio=0.2772 bites=False
+ beta_W=1.5  sign=-1 trivial=0.242252 adversarial=0.398369 bound=1.542778 ratio=0.2582 bites=False
+== S3: 4-site 2x2 torus, d=3, L=2, near threshold and below, pair=diag and neighbour
+ beta_W=0.1   pair=diag  trivial=0.004983 adversarial=0.001795 bound=0.007142 ratio=0.6977 bites=True
+ beta_W=0.1   pair=nbr   trivial=0.050041 adversarial=0.046516 bound=0.071425 ratio=0.7006 bites=True
+ beta_W=0.25  pair=diag  trivial=0.030593 adversarial=0.012794 bound=0.047140 ratio=0.6490 bites=True
+ beta_W=0.25  pair=nbr   trivial=0.125553 adversarial=0.089962 bound=0.188562 ratio=0.6658 bites=True
+ beta_W=0.5   pair=diag  trivial=0.114394 adversarial=0.046938 bound=0.235702 ratio=0.4853 bites=True
+ beta_W=0.5   pair=nbr   trivial=0.252362 adversarial=0.186410 bound=0.471405 ratio=0.5353 bites=True
+ beta_W=0.8   pair=diag  trivial=0.252771 adversarial=0.112434 bound=1.257079 ratio=0.2011 bites=False
+ beta_W=0.8   pair=nbr   trivial=0.397330 adversarial=0.294187 bound=1.571348 ratio=0.2529 bites=False
+ beta_W=0.98  pair=diag  trivial=0.336926 adversarial=0.189392 bound=17.149125 ratio=0.0196 bites=False
+ beta_W=0.98  pair=nbr   trivial=0.473600 adversarial=0.346812 bound=17.499107 ratio=0.0271 bites=False
+
+max ratio norm/bound over all cells: 0.7064 at ('S1', 0.05)
+VERDICT exact slab two-point operator norm <= sqrt2 Sum G on every cell: PASS
+Coverage caveat: the small torus bound is nontrivial only where 'bites=True'.

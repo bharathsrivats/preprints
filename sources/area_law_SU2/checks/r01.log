@@ -1,0 +1,13 @@
+max |ReTr-2<u,Gamma v>|=6.66e-16  orth=8.88e-16  det-1=1.33e-15  Gamma_yx-Gamma_xy^T=0.00e+00
+VERDICT (a): PASS
+CNS weight minus 4 beta <u,v>: 1.1102230246251565e-16 VERDICT (b): PASS
+Wilson weight (beta_W/N)ReTr minus CNS weight: 0.0 VERDICT (c): PASS
+d=2: O(4) mean-field J=n/z=2.000000, theorem threshold 2/(d-1)=2.000000
+d=3: O(4) mean-field J=n/z=1.000000, theorem threshold 2/(d-1)=1.000000
+d=4: O(4) mean-field J=n/z=0.666667, theorem threshold 2/(d-1)=0.666667
+d=5: O(4) mean-field J=n/z=0.500000, theorem threshold 2/(d-1)=0.500000
+d=6: O(4) mean-field J=n/z=0.400000, theorem threshold 2/(d-1)=0.400000
+ nu=2 L=4: (S,DeltaS)=5.636590  sum_bonds|S_i-OS_j|^2=5.636590  RHS=-(S,DS)+2(nu-1)|L|=2.363410  sum_unordered<S,OS>=1.181705  sum_ordered<S,OS>=2.363410
+ nu=3 L=4: (S,DeltaS)=65.931803  sum_bonds|S_i-OS_j|^2=65.931803  RHS=-(S,DS)+2(nu-1)|L|=-1.931803  sum_unordered<S,OS>=-0.965902  sum_ordered<S,OS>=-1.931803
+ nu=4 L=3: (S,DeltaS)=163.999004  sum_bonds|S_i-OS_j|^2=163.999004  RHS=-(S,DS)+2(nu-1)|L|=-1.999004  sum_unordered<S,OS>=-0.999502  sum_ordered<S,OS>=-1.999004
+VERDICT (e) RHS of DF p.49 equals the ORDERED sum (or twice the unordered one, i.e. the UNNORMALISED trace on unordered bonds), and page 78's bound uses unordered bonds: CONFIRMED
