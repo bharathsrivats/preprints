@@ -106,8 +106,8 @@ def f(x): return f"${x}$"
 rowsW=[("Durhuus-Fr\\\"ohlich [DF80, pp.~133, 147], with proof",f(Fr(1,4)),f(Fr(1,6))),
 ("Durhuus-Fr\\\"ohlich [DF80, p.~147], in parentheses, no proof; see Remark 1",f(Fr(1,2)),f(Fr(1,3))),
 ("Cao-Nissim-Sheffield [CNS25b, Theorem 1.6, $N=2$]",f(4*wCNS(3)),f(4*wCNS(4))),
-("Fr\\\"ohlich $\\mathbb Z_2$ comparison, Ising slab [Fro79, ABF87]",f"${mp.nstr(Kc2,4)}$",f"${mp.nstr(Kc3,4)}$"),
-("The same with $d=3$ duality [LP81]",f"${mp.nstr(dual3,4)}$","--"),
+("$\\mathbb Z_2$ comparison (Remark 2), Ising slab [ABF87]",f"${mp.nstr(Kc2,4)}$",f"${mp.nstr(Kc3,4)}$"),
+("The same with $d=3$ duality, free boundary [LP81, Aiz25]",f"${mp.nstr(dual3,4)}$","--"),
 ("Theorem 1",f(4*wH(3)),f(4*wH(4))),
 ("Theorem 2 (every $N$, machine-checked)",f(Fr(1,4*2)),f(Fr(1,4*3)))]
 tw=["\\begin{tabular}{lrr}","\\hline","Source & $d=3$ & $d=4$\\\\","\\hline"]
