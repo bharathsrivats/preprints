@@ -14,7 +14,7 @@ The earlier Zenodo records are no longer available, so their DOIs (10.5281/zenod
 | [The Lorentz Factor in Binary Classification: Natural Gradient Descent and the Fisher-Lorentz Identity](pdf/Srivats_Natural_Gradient_2026.pdf) | pending | SSRN pending | 10.5281/zenodo.19722236 |
 | [From Measurement to Reality: I(V) = γ²(V) and the Geometry of Binary Distinction](pdf/Srivats_From_Measurement_to_Reality_2026.pdf) | [10.2139/ssrn.6512663](https://doi.org/10.2139/ssrn.6512663) | SSRN holds an earlier version; revision pending | 10.5281/zenodo.19388803 |
 | [Why Current AI Cannot Be Conscious: A Thermodynamic Criterion from the Fisher-Lorentz Identity](pdf/Srivats_MIC_Consciousness_2026.pdf) | [10.2139/ssrn.6555758](https://doi.org/10.2139/ssrn.6555758) | SSRN holds an earlier version; revision pending | 10.5281/zenodo.19486629 |
-| [Fisher Information Is the Squared Lorentz Factor: Why the Qubit Is Special](pdf/Srivats_Fisher_Lorentz_Anchor_2026.pdf) | [10.2139/ssrn.6555718](https://doi.org/10.2139/ssrn.6555718) | On SSRN | 10.5281/zenodo.18870606 |
+| [Fisher Information Is the Squared Lorentz Factor: Why the Qubit Is Special](pdf/Srivats_Fisher_Lorentz_Anchor_2026.pdf) | [10.2139/ssrn.6555718](https://doi.org/10.2139/ssrn.6555718) | SSRN holds an earlier version; revision pending | 10.5281/zenodo.18870606 |
 
 Related repositories: [Lean 4 proofs](https://github.com/bharathsrivats/fisher-lorentz-formalization) · [Wright-Fisher code](https://github.com/bharathsrivats/popgen-fisher-code)
 
